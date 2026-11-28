@@ -1,0 +1,1301 @@
+<title>Ixlos opa reel uslubi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: bitta ustunli qo'llanma; har bir animatsiya 9:16 "telefon" sahnasida jonli ko'rsatiladi, yonida parametrlar. Brend dunyosi: PODO MASTER to'q yashil-qora fon, firuza va koral. */
+:root{
+  --bg:#06110f; --surface:#0c1d1b; --surface2:#122a27; --line:#1f3b37;
+  --fg:#e6f2f0; --muted:#8eaca8;
+  --teal:#00c0c0; --teal-v:#00acc0; --coral:#fc6670; --coral-c:#f85868;
+  --pill-dark:rgba(28,30,32,.82);
+  --f-display:"Inter Tight","Inter",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,sans-serif;
+  --f-brand:"Montserrat","Inter",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:800}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.t{color:var(--teal)} .c{color:var(--coral)}
+section{padding-block:48px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.lede{max-width:68ch;color:var(--muted)}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;align-items:center;padding-block:44px 8px}
+.eyebrow{font:600 12px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--teal);display:flex;gap:10px;align-items:center}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.hero h1{font-size:clamp(40px,7vw,76px);font-weight:900;line-height:.92;letter-spacing:-.045em;text-transform:uppercase;margin-block:14px 18px}
+.hero h1 span{display:block;font-size:.42em;letter-spacing:-.02em;text-transform:none;font-weight:700;color:var(--fg)}
+.hero h1 em{font-style:normal;color:var(--coral)}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:24px}
+.specs div{background:var(--surface);padding:12px 14px;display:grid;gap:2px}
+.specs b{font:800 18px/1.2 var(--f-display);font-variant-numeric:tabular-nums}
+.specs span{font-size:12px;color:var(--muted)}
+.cover{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:9/16;max-width:100%}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* SHOT BAR */
+.bar{position:relative;height:64px;border-radius:8px;overflow:hidden;display:flex;border:1px solid var(--line)}
+.bar .sh{height:100%;border-right:1px solid var(--bg);display:flex;align-items:flex-end;padding:6px;font:700 11px/1 var(--f-body);color:var(--fg);min-width:0;overflow:hidden;white-space:nowrap}
+.ticks{position:relative;height:22px}
+.ticks i{position:absolute;top:0;width:3px;height:14px;border-radius:2px}
+.axis{display:flex;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* TOKENS */
+.tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.sw{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sw .chip{height:76px}
+.sw div:last-child{padding:12px 14px;display:grid;gap:4px}
+.sw b{font:700 14px var(--f-body)}
+.typo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.ty{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;align-content:start;min-width:0}
+.ty .sample{overflow-wrap:anywhere}
+
+/* RULES */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;counter-reset:r}
+.rule{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.rule b{font:700 15px var(--f-body)}
+.rule p{color:var(--muted);font-size:14px}
+
+/* DEMO GRID */
+.demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:22px}
+.demo{display:grid;gap:12px;align-content:start;min-width:0}
+.demo .meta{display:grid;gap:6px}
+.demo .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+.demo .head .mono{color:var(--teal);white-space:nowrap}
+.demo ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;display:grid;gap:3px}
+.replay{justify-self:start;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:600 13px var(--f-body);cursor:pointer}
+.replay:hover{border-color:var(--teal);color:var(--teal)}
+.replay:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ===== STAGE: 1080x1920 video kadrini aks ettiradi. 1cqw = 10.8px ===== */
+.stage{position:relative;aspect-ratio:9/16;width:100%;max-width:100%;border-radius:16px;overflow:hidden;background:#000;container-type:inline-size;border:1px solid var(--line)}
+.stage>.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.layer{position:absolute;inset:0}
+.cap{position:absolute;left:5.5cqw;right:4cqw;display:grid;justify-items:start}
+.cap .lead{font:700 4.3cqw/1.15 var(--f-display);color:#fff;letter-spacing:-.02em;text-shadow:0 .2cqw 1.2cqw rgba(0,0,0,.45)}
+.cap .kw{font:900 12.5cqw/.92 var(--f-display);letter-spacing:-.055em;text-transform:uppercase;color:var(--teal-v);text-shadow:0 .3cqw 2cqw rgba(0,0,0,.25);white-space:nowrap}
+.cap .kw.pink{color:var(--coral)}
+.cap .sub{font:600 3.5cqw/1.2 var(--f-display);color:#fff;letter-spacing:-.01em;justify-self:end;text-shadow:0 .2cqw 1cqw rgba(0,0,0,.5);margin-top:.6cqw}
+.step{font:700 3.2cqw/1 var(--f-display);color:#fff;background:var(--teal-v);padding:1.4cqw 3cqw;border-radius:99px;margin-bottom:3cqw;box-shadow:0 0 3cqw rgba(0,192,192,.35)}
+
+/* Animatsiyalar faqat .play bo'lganda; aks holda yakuniy holat ko'rinadi */
+.play .a-lead{animation:leadIn .22s ease-out both;animation-delay:var(--d,0s)}
+.play .a-kw{animation:blurIn .26s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.play .a-sub{animation:leadIn .22s ease-out both;animation-delay:var(--d,0s)}
+.play .a-out{animation:blurOut .3s ease-in both;animation-delay:var(--o,9s)}
+@keyframes leadIn{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+@keyframes blurIn{0%{opacity:0;filter:blur(2.6cqw);transform:scale(1.08)}55%{opacity:.85;filter:blur(1cqw)}100%{opacity:1;filter:blur(0);transform:scale(1)}}
+@keyframes blurOut{from{opacity:1;filter:blur(0)}to{opacity:0;filter:blur(2cqw)}}
+.kwwrap{transform-origin:left center}
+
+/* Halqa */
+.ring{position:absolute;width:15cqw;height:15cqw;margin:-7.5cqw 0 0 -7.5cqw;border-radius:50%;border:.75cqw solid #ff6a7a;box-shadow:0 0 2.5cqw rgba(255,90,110,.9),inset 0 0 1.6cqw rgba(255,90,110,.6)}
+.tag{position:absolute;font:600 2.6cqw/1 var(--f-display);color:#ff7b88;background:var(--pill-dark);padding:1.1cqw 2cqw;border-radius:99px;white-space:nowrap;transform:translateX(-50%)}
+.play .ring{animation:ringIn .3s cubic-bezier(.2,1.4,.4,1) both var(--d,0s),drift 1.6s ease-in-out both var(--d,0s)}
+.play .tag{animation:leadIn .25s ease-out both;animation-delay:var(--d,0s)}
+@keyframes ringIn{from{opacity:0;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
+@keyframes drift{0%{translate:0 0}100%{translate:2cqw -3cqw}}
+
+/* SVG overlay */
+svg.ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* REC ramka */
+.rec{position:absolute;inset:5cqw 4.5cqw;opacity:.9}
+.rec .cn{position:absolute;width:6cqw;height:6cqw;border:0 solid rgba(255,255,255,.85)}
+.rec .tl{left:0;top:0;border-left-width:.35cqw;border-top-width:.35cqw}
+.rec .tr{right:0;top:0;border-right-width:.35cqw;border-top-width:.35cqw}
+.rec .bl{left:0;bottom:0;border-left-width:.35cqw;border-bottom-width:.35cqw}
+.rec .br{right:0;bottom:0;border-right-width:.35cqw;border-bottom-width:.35cqw}
+.rec .lab{position:absolute;left:3cqw;top:3cqw;font:600 2.2cqw/1 var(--f-display);color:#fff;display:flex;gap:1cqw;align-items:center}
+.rec .lab i{width:1.8cqw;height:1.8cqw;border-radius:50%;background:#ff3b3b;display:block}
+.rec .bat{position:absolute;right:3cqw;top:3cqw;width:6cqw;height:2.4cqw;border:.25cqw solid #fff;border-radius:.4cqw;padding:.3cqw;display:flex;gap:.3cqw}
+.rec .bat span{flex:1;background:#fff}
+.play .rec .lab i{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* Whip zoom */
+.wz .A,.wz .B{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wz .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(160,255,255,.95),rgba(0,192,192,.55) 60%,rgba(0,120,130,.2));opacity:0;mix-blend-mode:screen}
+.play.wz .A{animation:zOut .32s cubic-bezier(.6,0,1,1) both .5s}
+.play.wz .B{animation:zIn .45s cubic-bezier(0,0,.2,1) both .82s}
+.play.wz .flash{animation:fl .5s ease-out both .7s}
+@keyframes zOut{from{transform:scale(1);filter:blur(0)}to{transform:scale(1.35);filter:blur(2.5cqw) brightness(1.4)}}
+@keyframes zIn{from{opacity:0;transform:scale(1.3);filter:blur(3cqw) brightness(1.5)}to{opacity:1;transform:none;filter:none}}
+@keyframes fl{0%{opacity:0}30%{opacity:.75}100%{opacity:0}}
+
+/* Ikonka kartochka */
+.card{position:absolute;right:6cqw;top:6cqw;width:15cqw;height:20cqw;background:#fbfbfb;border-radius:2.6cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.3);display:grid;place-items:center;align-content:center;gap:.6cqw}
+.card svg{width:9.5cqw;height:12.5cqw}
+.card .cl{font:700 1.7cqw/1 var(--f-display);color:var(--teal-v);white-space:nowrap;min-height:1.7cqw}
+.play .card{animation:pop .3s cubic-bezier(.2,1.3,.4,1) both .3s}
+@keyframes pop{from{opacity:0;transform:scale(.55);filter:blur(1cqw)}to{opacity:1;transform:none;filter:none}}
+
+/* Check */
+.chk{position:absolute;right:9cqw;top:8cqw;width:10cqw;height:10cqw;border-radius:50%;background:var(--teal-v);display:grid;place-items:center;box-shadow:0 0 3cqw rgba(0,192,192,.5)}
+.chk svg{width:5.5cqw}
+.chk path{stroke-dasharray:30;stroke-dashoffset:0}
+.play .chk{animation:pop .3s cubic-bezier(.2,1.5,.4,1) both .4s}
+.play .chk path{animation:draw .3s ease-out both .62s}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+
+/* Kovush */
+.shoe{position:absolute;right:6cqw;top:8cqw;width:17cqw}
+.shoe .x path{stroke-dasharray:40;stroke-dashoffset:0}
+.play .shoe .ic{animation:pop .3s cubic-bezier(.2,1.3,.4,1) both .3s}
+.play .shoe .x1{animation:draw2 .18s ease-out both 1.4s}
+.play .shoe .x2{animation:draw2 .18s ease-out both 1.6s}
+@keyframes draw2{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+
+/* Qavslar */
+.br-l,.br-r{font:300 13cqw/.9 var(--f-display);color:var(--teal-v);display:inline-block}
+.play .br-l{animation:brL .3s cubic-bezier(.2,.9,.3,1) both .75s}
+.play .br-r{animation:brR .3s cubic-bezier(.2,.9,.3,1) both .75s}
+@keyframes brL{from{opacity:0;transform:translateX(-9cqw)}to{opacity:1;transform:none}}
+@keyframes brR{from{opacity:0;transform:translateX(9cqw)}to{opacity:1;transform:none}}
+
+/* Obuna */
+.sub-card{position:absolute;left:12cqw;right:12cqw;top:68%;background:#fff;border-radius:99px;display:flex;align-items:center;gap:2cqw;padding:1.6cqw 1.6cqw 1.6cqw 2cqw;box-shadow:0 1cqw 4cqw rgba(0,0,0,.35)}
+.sub-card .av{width:6.4cqw;height:6.4cqw;border-radius:50%;background:var(--teal-v);color:#fff;font:800 2.2cqw/1 var(--f-display);display:grid;place-items:center;flex:none}
+.sub-card .nm{display:grid;gap:.4cqw;flex:1;min-width:0}
+.sub-card .nm b{font:800 2.5cqw/1 var(--f-display);color:#111}
+.sub-card .nm span{font:500 1.8cqw/1 var(--f-display);color:#777;white-space:nowrap}
+.sub-card .btn{position:relative;font:700 2.3cqw/1 var(--f-display);color:#fff;background:var(--teal-v);padding:1.6cqw 3.2cqw;border-radius:99px;border:.3cqw solid var(--teal-v);white-space:nowrap}
+.sub-card .btn .done,.sub-card .btn .todo{display:block}
+.sub-card .btn .done{position:absolute;inset:0;display:grid;place-items:center;color:var(--teal-v);opacity:0}
+.sub-done{position:absolute;left:0;right:0;top:calc(68% - 5cqw);text-align:center;font:700 2.4cqw/1 var(--f-display);color:#fff;text-shadow:0 0 1cqw rgba(0,0,0,.5);opacity:0}
+.cursor{position:absolute;width:3.4cqw;height:3.4cqw;border-radius:50%;background:#fff;box-shadow:0 0 0 .5cqw rgba(0,0,0,.15),0 .6cqw 1.6cqw rgba(0,0,0,.4);left:72%;top:73%;opacity:0}
+.ripple{position:absolute;left:79%;top:72.3%;width:10cqw;height:10cqw;margin:-5cqw;border-radius:50%;border:.4cqw solid var(--teal-v);opacity:0}
+.play .sub-card{animation:cardUp .35s cubic-bezier(.2,.9,.3,1) both .2s,fadeOut .3s ease-in both 3.3s}
+.play .cursor{animation:cur 1.4s ease-in-out both .7s}
+.play .ripple{animation:rip .5s ease-out both 1.55s}
+.play .sub-card .btn{animation:btnOn .2s both 1.6s}
+.play .sub-card .btn .todo{animation:fadeOutQ .15s both 1.6s}
+.play .sub-card .btn .done{animation:fadeInQ .2s both 1.65s}
+.play .sub-done{animation:fadeInQ .25s both 1.75s,fadeOut .3s ease-in both 3.3s}
+.sub-card .btn{background:#fff;color:var(--teal-v)}
+.sub-card .btn .todo{opacity:0}
+.sub-card .btn .done{opacity:1}
+.sub-done{opacity:1}
+@keyframes cardUp{from{opacity:0;transform:translateY(6cqw) scale(.95)}to{opacity:1;transform:none}}
+@keyframes cur{0%{opacity:0;transform:translate(10cqw,14cqw)}25%{opacity:1}60%{transform:translate(0,0) scale(1)}70%{transform:scale(.75)}80%{transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@keyframes rip{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.4)}}
+@keyframes btnOn{from{background:var(--teal-v)}to{background:#fff}}
+@keyframes fadeOutQ{from{opacity:1}to{opacity:0}}
+@keyframes fadeInQ{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+
+/* Outro */
+.outro .bg{transition:none}
+.outro .dim{position:absolute;inset:0;background:rgba(4,14,14,.45)}
+.outro .bg{filter:blur(2.4cqw) brightness(.75);transform:scale(1.06)}
+.play.outro .bg{animation:obg .5s ease-in both .3s}
+.play.outro .dim{animation:fadeInQ .5s both .3s}
+@keyframes obg{from{filter:none;transform:none}to{filter:blur(2.4cqw) brightness(.75);transform:scale(1.06)}}
+.brand{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:2.2cqw}
+.brand .word{font:700 7.6cqw/1 var(--f-brand);letter-spacing:.12em;color:#fff;white-space:nowrap;padding-left:.12em}
+.brand .word span{display:inline-block}
+.brand .ln{width:46cqw;height:.45cqw;background:var(--teal);box-shadow:0 0 1.5cqw rgba(0,192,192,.7);border-radius:1cqw}
+.brand .tagline{font:600 2.6cqw/1 var(--f-brand);letter-spacing:.32em;color:rgba(255,255,255,.75);padding-left:.32em;white-space:nowrap}
+.play .brand .ln{animation:lnGrow .45s cubic-bezier(.2,.8,.2,1) both .55s}
+.play .brand .word span{animation:letter .3s ease-out both,shine .5s ease-in-out both;animation-delay:calc(.75s + var(--i)*.06s),calc(1.9s + var(--i)*.05s)}
+.play .brand .tagline{animation:leadIn .4s ease-out both 1.45s}
+@keyframes lnGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes letter{from{opacity:0;transform:translateY(2cqw);filter:blur(1cqw)}to{opacity:1;transform:none;filter:none}}
+@keyframes shine{0%,100%{color:#fff}50%{color:#9ff4f0;text-shadow:0 0 2cqw rgba(0,220,220,.8)}}
+
+/* Murojaat */
+.big{position:absolute;left:0;right:0;top:9%;text-align:center;font:900 15cqw/.9 var(--f-display);letter-spacing:-.05em;color:var(--teal-v);text-shadow:0 0 3cqw rgba(0,192,192,.35)}
+.play .big{animation:blurIn .3s cubic-bezier(.2,.8,.2,1) both var(--bd,1.05s)}
+svg.streak .back{filter:blur(.35px) drop-shadow(0 0 .8px rgba(0,220,220,.55))}
+svg.streak .front{filter:drop-shadow(0 0 .9px #00f0f0) drop-shadow(0 0 2.4px rgba(0,220,220,.55))}
+
+/* TIMELINE LIST */
+.tl{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:74px 62px minmax(0,1fr);gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px 8px 8px}
+.row img{width:62px;aspect-ratio:9/16;object-fit:cover;border-radius:6px;display:block}
+.row .tm{color:var(--muted)}
+.row .txt{display:grid;gap:3px;min-width:0}
+.row .ld{font-size:13px;color:var(--muted)}
+.row .k{font:900 20px/1.05 var(--f-display);letter-spacing:-.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.row .sb{font-size:13px}
+.row .fx{font-size:12.5px;color:var(--teal);display:flex;flex-wrap:wrap;gap:6px}
+.row .fx span{border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.row .order{grid-row:1;grid-column:1}
+
+/* Audio */
+.audio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.meter .barx{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden}
+.meter .barx i{display:block;height:100%;background:var(--teal)}
+.meter b{font:800 26px/1 var(--f-display);font-variant-numeric:tabular-nums}
+
+.covers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.covers figure{margin:0;display:grid;gap:10px;align-content:start}
+.covers img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block}
+.covers figcaption{display:grid;gap:3px;font-size:13.5px}
+ol.recipe{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+ol.recipe li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+ol.recipe li::before{content:counter(s);font:900 22px/1 var(--f-display);color:var(--teal)}
+ol.recipe b{display:block;margin-bottom:2px}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+
+/* ===== Kesimsiz uslub ===== */
+.refmap{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+.refmap>div{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.refmap>div>span{background:var(--surface);padding:10px 14px;min-width:0}
+.refmap>div>span:last-child{color:var(--fg)}
+.refmap>div>span:first-child{color:var(--muted)}
+.refmap .rm-h span{font:700 12px/1.2 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--teal)!important;background:var(--surface2)}
+.vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 70% at 50% 48%,transparent 55%,rgba(2,14,13,.55) 100%)}
+.world{position:absolute;left:0;top:0;width:200cqw;height:355.56cqw;transform-origin:0 0;will-change:transform}
+.panel{position:absolute;width:100cqw;height:177.78cqw;overflow:hidden}
+.panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dtext{position:absolute;left:0;right:0;top:13%;text-align:center;font:900 26cqw/.85 var(--f-display);letter-spacing:-.06em;color:var(--teal);opacity:.92;text-shadow:0 0 4cqw rgba(0,192,192,.35)}
+.dt-head{position:absolute;left:30.37%;top:10.52%;width:48.33%;height:29.9%}
+.dt-bg,.dtext,.dt-head{transform-origin:50% 35%}
+.play .dt-bg,.play .dt-head{animation:slowPush 3.6s linear both}
+.play .dtext{animation:dtIn .8s cubic-bezier(.2,.8,.2,1) both .15s,slowPush2 3.6s linear both}
+@keyframes slowPush{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes slowPush2{from{scale:1}to{scale:1.05}}
+@keyframes dtIn{from{opacity:0;transform:translateY(4cqw);filter:blur(1.5cqw)}to{opacity:.92;transform:none;filter:none}}
+.scr span{display:inline-block}
+.play .scr span{animation:blurIn .22s ease-out both;animation-delay:var(--r)}
+.push{position:absolute;inset:0;transform-origin:50% 45%}
+.push .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.play .push{animation:slowPush 3.6s linear both}
+.float-ic{position:absolute;left:62%;top:42%;width:20cqw;height:20cqw;filter:drop-shadow(0 0 2.2cqw rgba(0,200,200,.55))}
+.play .float-ic{animation:icPop .45s cubic-bezier(.2,1.6,.4,1) both .35s,bob 2.4s ease-in-out infinite .8s}
+@keyframes icPop{from{opacity:0;transform:scale(0) rotate(-20deg)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -2.6cqw;rotate:6deg}}
+.pcv{position:absolute;inset:0;width:100%;height:100%}
+.fs{background:radial-gradient(ellipse 90% 70% at 50% 42%,#10302d,#06110f 78%)}
+.world.wbig{width:400cqw;height:355.56cqw;background:radial-gradient(ellipse 30% 30% at 12.5% 25%,#133b37,transparent 70%),radial-gradient(ellipse 30% 30% at 37.5% 25%,#0f2f2c,transparent 70%),radial-gradient(ellipse 30% 30% at 37.5% 75%,#133b37,transparent 70%),radial-gradient(ellipse 30% 30% at 62.5% 75%,#0f2f2c,transparent 70%),radial-gradient(ellipse 30% 30% at 87.5% 75%,#133b37,transparent 70%),#06110f}
+.decor{position:absolute;inset:0;pointer-events:none}
+.decor i{position:absolute;font:700 1em/1 var(--f-display);font-style:normal}
+.grain{position:absolute;inset:-50%;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.play .grain{animation:grain .4s steps(3) infinite}
+@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
+.behind{position:absolute;left:0;right:0;top:12%;display:grid;justify-items:center;line-height:.85}
+.behind .kw{white-space:nowrap;font-family:var(--f-display);font-weight:900;letter-spacing:-.055em;line-height:.86;text-transform:uppercase}
+.behind .kw.pink{color:var(--coral)}
+.behind .dtx{color:var(--teal);text-shadow:0 0 4cqw rgba(0,192,192,.35)}
+.opa{position:absolute;left:4cqw;width:92cqw;bottom:0;height:auto}
+.play .dtx{animation:dtIn .8s cubic-bezier(.2,.8,.2,1) both .15s}
+.play .panel:not(.on)>*{opacity:0}
+.play .panel.on .opa{animation:opaUp .7s cubic-bezier(.2,.8,.2,1) both .1s}
+@keyframes opaUp{from{opacity:0;transform:translateY(12cqw) scale(.96)}to{opacity:1;transform:none}}
+.scr-css span,.tw-css span,.ws-css span,.stag span{display:inline-block}
+.play .panel.on .scr-css span{animation:blurIn .25s ease-out both;animation-delay:var(--r)}
+.play .panel.on .tw-css span{animation:typeOn .01s both;animation-delay:calc(.35s + var(--i)*.07s)}
+.play .panel.on .ws-css span{animation:leadIn .2s ease-out both;animation-delay:calc(1s + var(--i)*.18s)}
+@keyframes typeOn{from{opacity:0}to{opacity:1}}
+.tiles{position:absolute;left:5cqw;right:5cqw;top:44%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw}
+.tile{display:grid;justify-items:center;align-content:start;gap:2.4cqw;font:700 3.9cqw/1.15 var(--f-display);color:#eaf6f4;text-align:center}
+.tile svg{width:24cqw;height:20cqw;filter:drop-shadow(0 0 2cqw rgba(0,200,200,.4));animation:bob 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.8s)}
+.play .panel.on .tile{animation:icPop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(.5s + var(--i)*.22s)}
+.fsbrand{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:3cqw}
+.fsbrand .pill-pm{font:700 3.4cqw/1 var(--f-display);color:#fff;background:var(--teal-v);padding:1.6cqw 3.4cqw;border-radius:99px;letter-spacing:.04em}
+.fsbrand .wordx{font:700 9cqw/1 var(--f-brand);letter-spacing:.12em;color:#fff;white-space:nowrap;padding-left:.12em}
+.fsbrand .lnx{width:56cqw;height:.5cqw;background:var(--teal);box-shadow:0 0 1.5cqw rgba(0,192,192,.7);border-radius:1cqw}
+.fsbrand .tagx{font:600 3cqw/1 var(--f-brand);letter-spacing:.32em;color:rgba(255,255,255,.75);padding-left:.32em;white-space:nowrap}
+.play .panel.on .pill-pm{animation:leadIn .3s ease-out both .1s}
+.play .panel.on .stag span{animation:letter .3s ease-out both;animation-delay:calc(.45s + var(--i)*.06s)}
+.play .panel.on .lnx{animation:lnGrow .45s cubic-bezier(.2,.8,.2,1) both .3s}
+.play .panel.on .tagx{animation:leadIn .4s ease-out both 1.2s}
+/*fs-extra*/
+/* ===== absalix usullari ===== */
+.aeprojects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.aep{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px;align-content:start}
+.aep p{color:var(--muted);font-size:14px}
+.s3d{position:absolute;inset:0;perspective:110cqw;perspective-origin:50% 45%;overflow:hidden}
+.cam{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.f3d{left:27cqw;width:46cqw;height:59.8cqw;top:44%}
+.card3d{position:absolute;width:34cqw;min-height:40cqw;padding:3cqw 2.5cqw;border-radius:3cqw;border:.5cqw solid transparent;background:linear-gradient(#0b2826,#081b1a) padding-box,linear-gradient(140deg,#00e0d8,#00a9b8 45%,#fc6670) border-box;box-shadow:0 0 4cqw rgba(0,200,200,.35),0 3cqw 6cqw rgba(0,0,0,.45);display:grid;justify-items:center;align-content:center;gap:2cqw;text-align:center;color:#eaf6f4;backface-visibility:hidden}
+.card3d b{font:900 6cqw/1 var(--f-display);letter-spacing:-.04em}
+.card3d em{font-style:normal;color:var(--teal);font-size:17cqw;line-height:.9;display:block}
+.card3d svg{width:16cqw;height:20.8cqw}
+.ck{font:700 2.6cqw/1 var(--f-display);color:#fff;background:var(--teal-v);padding:1cqw 2cqw;border-radius:99px}
+.ck.pinkck{background:var(--coral)}
+.c1{left:5cqw;top:9%;transform:translateZ(-18cqw) rotateY(24deg) rotateZ(-4deg)}
+.c2{left:61cqw;top:17%;transform:translateZ(6cqw) rotateY(-26deg) rotateZ(3deg)}
+.c3{left:60cqw;top:63%;transform:translateZ(-8cqw) rotateY(-18deg) rotateZ(-3deg)}
+.zt-a,.zt-b{position:absolute;inset:0;transform-origin:50% 62%}
+.zt-a{opacity:0}
+.zt-hole{position:absolute;left:35cqw;width:30cqw;height:53.3cqw;top:calc(62% - 26.7cqw);border-radius:2.6cqw;border:.5cqw solid transparent;background:radial-gradient(ellipse at 50% 40%,#10302d,#06110f) padding-box,linear-gradient(140deg,#00e0d8,#fc6670) border-box;box-shadow:0 0 4cqw rgba(0,200,200,.4);display:grid;place-items:center}
+.zt-b-mini::after{content:"3 TA SABAB";font:900 4.2cqw/1 var(--f-display);color:var(--coral);letter-spacing:-.04em}
+.play .zt-a{animation:ztA .75s cubic-bezier(.6,0,.9,.6) both .9s}
+.play .zt-b{animation:ztB .65s cubic-bezier(.1,.5,.2,1) both 1.3s}
+@keyframes ztA{0%{opacity:1;transform:scale(1);filter:none}80%{opacity:1}100%{opacity:0;transform:scale(5.5);filter:blur(1.6cqw)}}
+@keyframes ztB{from{opacity:0;transform:scale(.55);filter:blur(1.4cqw)}to{opacity:1;transform:none;filter:none}}
+.strip{position:absolute;top:31%;left:0;display:flex;gap:6cqw;padding-left:23cqw;transform:translateX(-120cqw)}
+.play .strip{animation:stripMove 2.6s cubic-bezier(.65,0,.35,1) both .6s}
+@keyframes stripMove{0%{transform:translateX(30cqw);filter:none}15%{filter:none}50%{filter:blur(.7cqw)}85%{filter:none}100%{transform:translateX(-300cqw);filter:none}}
+.pc{position:relative;flex:none;width:54cqw;height:96cqw;border-radius:5cqw;border:.6cqw solid transparent;background:radial-gradient(ellipse at 50% 35%,#11332f,#071514) padding-box,linear-gradient(150deg,#00e0d8,#008d9a 50%,#fc6670) border-box;box-shadow:0 0 4cqw rgba(0,200,200,.35);display:grid;justify-items:center;align-content:center;gap:5cqw;overflow:hidden}
+.pc svg{width:30cqw;height:38cqw}
+.pc span{font:800 4.4cqw/1 var(--f-display);color:#eaf6f4}
+.pc::after{content:"";position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);transform:translateX(-60%)}
+.play .pc::after{animation:sweep 1.6s ease-in-out infinite}
+@keyframes sweep{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.wbw{position:absolute;left:4cqw;right:4cqw;top:50%;transform:translateY(-50%);text-align:center;font:900 13cqw/1 var(--f-display);letter-spacing:-.04em;--c:#eaf6f4;background:linear-gradient(100deg,var(--c) 42%,#ffffff 50%,var(--c) 58%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent}
+.wbw.key{--c:#00c0c0;font-size:17cqw}
+.wbw.pop{animation:wpop .3s cubic-bezier(.2,1.6,.4,1) both,wsweep .6s ease-out both .1s}
+@keyframes wpop{from{opacity:0;transform:translateY(-50%) scale(.7)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+@keyframes wsweep{from{background-position:100% 0}to{background-position:0 0}}
+.intro-pull{position:absolute;inset:0;transform-origin:50% 45%}
+.play .intro-pull{animation:pull 2.1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pull{from{transform:scale(1.34)}to{transform:none}}
+.ovs span{display:inline-block}
+.play .ovs span{animation:ovs .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(.25s + var(--i)*.04s)}
+@keyframes ovs{from{opacity:0;transform:translateY(5cqw) rotate(-12deg) scale(.4)}to{opacity:1;transform:none}}
+
+.foot{position:absolute;left:19cqw;width:62cqw;height:80.6cqw;top:37%;filter:drop-shadow(0 2cqw 4cqw rgba(0,0,0,.45)) drop-shadow(0 0 3cqw rgba(0,192,192,.18))}
+.play .panel.on .foot,.play .push .foot{animation:footUp .7s cubic-bezier(.2,1.2,.4,1) both .15s}
+@keyframes footUp{from{opacity:0;transform:translateY(14cqw) rotate(-6deg) scale(.9)}to{opacity:1;transform:none}}
+.src{position:absolute;left:7cqw;bottom:6%;font:500 2.6cqw/1 var(--f-mono);color:rgba(234,246,244,.55);letter-spacing:.02em}
+.toes{position:absolute;left:6cqw;right:6cqw;top:32%;display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
+.toe{margin:0;display:grid;gap:3cqw;justify-items:center;text-align:center}
+.toe svg{width:36cqw;height:46.8cqw;overflow:visible;filter:drop-shadow(0 1.5cqw 3cqw rgba(0,0,0,.4))}
+.toe figcaption{display:grid;gap:1cqw;font:600 3.3cqw/1.2 var(--f-display);color:rgba(234,246,244,.75)}
+.toe figcaption b{font:800 3.8cqw/1.15 var(--f-display)}
+.play .panel.on .toe{animation:icPop .45s cubic-bezier(.2,1.4,.4,1) both .35s}
+.play .panel.on .toe.bad{animation-delay:1.3s}
+.play .panel.on .cutline{animation:cutDraw .7s ease-out both .8s}
+@keyframes cutDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.foot.rf-bg{transform-origin:50% 60%}
+.rule a{color:var(--teal)}
+.main-fs{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
+.main-fs .meta{display:grid;gap:10px}
+.main-fs ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:5px}
+.main-fs ul b{color:var(--fg)}
+@media (max-width:760px){.main-fs{grid-template-columns:1fr}}
+
+.play .panel.on .cap .kw:not(.tw-css){animation:blurIn .26s cubic-bezier(.2,.8,.2,1) both .2s}
+.play .panel.on .lead,.play .panel.on .step{animation:leadIn .22s ease-out both}
+.rf-bg{transform-origin:50% 40%}
+.play .rf-bg{animation:rack .65s cubic-bezier(.3,.7,.2,1) both .1s}
+@keyframes rack{from{filter:blur(3cqw);transform:scale(1.12)}to{filter:none;transform:none}}
+.play .rf-kw{animation:rkw .6s cubic-bezier(.2,.8,.2,1) both .25s}
+@keyframes rkw{from{opacity:0;letter-spacing:.06em;filter:blur(1.8cqw)}to{opacity:1;letter-spacing:-.055em;filter:none}}
+@media (max-width:560px){.refmap>div{grid-template-columns:1fr}.refmap .rm-h{display:none!important}.refmap>div>span:first-child{padding-bottom:2px}}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .hero .cover{max-width:260px}
+  .row{grid-template-columns:62px minmax(0,1fr);}
+  .row .tm{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  .play *,.play{animation:none!important}
+}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <div class="eyebrow">PODO MASTER · montaj qo'llanmasi</div>
+    <h1><span>Ixlos opa · bodik reeli</span>Chaqaloq tirnog'i <em>o'sib kirmasin</em></h1>
+    <p class="lede">Bu 93,9 soniyalik reel kadrma-kadr tahlil qilingan: 33 ta matn bloki, 15 xil animatsiya, 2 ta o'tish effekti, ranglar, shriftlar va ovoz. Har bir animatsiya pastda video kadri ustida qayta yasalgan. Keyingi videoni xuddi shu uslubda montaj qilish uchun shu sahifadan foydalaning.</p>
+    <div class="specs">
+      <div><b>1080×1920</b><span>9:16, vertikal</span></div>
+      <div><b>30 fps</b><span>H.264, ~7 Mbit/s</span></div>
+      <div><b>1:33,9</b><span>davomiyligi</span></div>
+      <div><b>−14 LUFS</b><span>AAC 48 kHz stereo</span></div>
+      <div><b>2 versiya</b><span>musiqali / musiqasiz</span></div>
+    </div>
+  </div>
+  <figure class="cover" style="margin:0"><img src="cover.jpg" alt="Ixlos opa reeli muqovasi: «Chaqalog'ingiz tirnog'i O'SIB KIRMASIN», «3 TA QOIDA», PODO MASTER logotipi"></figure>
+</header>
+
+<section id="tuzilish">
+  <h2>Video tuzilishi</h2>
+  <p class="lede">Video 7 ta plan blokidan iborat. Har bir chiziqcha bitta matn bloki: firuza rang ma'lumot yoki maslahatni, koral rang muammoni, xavfni yoki taqiqni bildiradi.</p>
+  <div>
+    <div class="bar" id="bar"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="axis mono muted"><span>0 s</span><span>30 s</span><span>60 s</span><span>93,9 s</span></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--teal)"></i>Firuza so'z: ma'lumot, yechim</span>
+    <span><i style="background:var(--coral)"></i>Koral so'z: muammo, xavf, «yo'q»</span>
+  </div>
+</section>
+
+<section id="brend">
+  <h2>Ranglar va shrift</h2>
+  <p class="lede">Ranglar video va muqova piksellaridan o'lchab olindi. Videoda siqilish tufayli ranglar biroz xiraroq chiqadi, shuning uchun ikkala qiymat ham berilgan.</p>
+  <div class="tokens">
+    <div class="sw"><div class="chip" style="background:#00c0c0"></div><div><b>Firuza</b><span class="mono">#00C0C0 muqova · #00ACC0 video</span><span class="muted" style="font-size:13px">Asosiy kalit so'z, qadam belgisi, chiziqlar, obuna tugmasi</span></div></div>
+    <div class="sw"><div class="chip" style="background:#fc6670"></div><div><b>Koral</b><span class="mono">#F85868 muqova · #FC6670 video</span><span class="muted" style="font-size:13px">Muammo so'zlari, halqa, X belgisi</span></div></div>
+    <div class="sw"><div class="chip" style="background:#fff"></div><div><b>Oq</b><span class="mono">#FFFFFF</span><span class="muted" style="font-size:13px">Lead va sub-qatorlar, yumshoq soya bilan</span></div></div>
+    <div class="sw"><div class="chip" style="background:linear-gradient(#002018,#0a1a1a 50%,#001010)"></div><div><b>To'q yashil-qora</b><span class="mono">#002018 → #001010</span><span class="muted" style="font-size:13px">Muqovada tepa va past gradienti</span></div></div>
+    <div class="sw"><div class="chip" style="background:rgba(28,30,32,.82)"></div><div><b>Qora pill</b><span class="mono">rgba(28,30,32,.82)</span><span class="muted" style="font-size:13px">Halqa yonidagi izoh yorlig'i</span></div></div>
+  </div>
+  <div class="typo">
+    <div class="ty"><span class="mono muted">Kalit so'z · Inter Tight 900</span><div class="sample" style="font:900 44px/.92 var(--f-display);letter-spacing:-.055em;color:var(--teal)">CHAQALOQNI</div><p class="muted" style="font-size:13px">Katta harf, juda zich (−5…−6%). Videoda ~135–150 px balandlikda, kadr enining 80–90% gacha.</p></div>
+    <div class="ty"><span class="mono muted">Lead / sub · Inter Tight 700 / 600</span><div class="sample" style="font:700 22px/1.2 var(--f-display);letter-spacing:-.02em">Bu kichkina</div><div class="sample" style="font:600 16px/1.2 var(--f-display)">chaqaloqlar tez o'sib ketadi</div><p class="muted" style="font-size:13px">Lead ~46 px, sub ~38 px, ikkalasi oq rangda va kichik harfda.</p></div>
+    <div class="ty"><span class="mono muted">Brend · Montserrat 700, keng</span><div class="sample" style="font:700 28px/1 var(--f-brand);letter-spacing:.12em">PODO MASTER</div><div class="sample" style="font:600 11px/1 var(--f-brand);letter-spacing:.32em;color:var(--muted)">ПЕДИКЮРА И ПОДОЛОГИИ</div><p class="muted" style="font-size:13px">Outro va muqova logotipi.</p></div>
+  </div>
+  <p class="note">Shriftlar ko'z bilan aniqlangan, fayllarda yozilmagan. Inter Tight Black original shaklga eng yaqin keladi. <code>video-setup.sh</code> skriptida Montserrat, Poppins, Bebas Neue, Anton va Oswald o'rnatiladi.</p>
+</section>
+
+<section id="qoidalar">
+  <h2>Matn qoidalari</h2>
+  <div class="rules">
+    <div class="rule"><b>Uch qavatli blok</b><p>Tepada kichik oq lead, o'rtada katta rangli kalit so'z, pastda o'ngga tekislangan sub-qator. Sub-qator ixtiyoriy.</p></div>
+    <div class="rule"><b>Bitta iborada bitta kalit so'z</b><p>Ekranda faqat aytilayotgan gapning eng muhim so'zi katta chiqadi. Qolgan so'zlar lead yoki sub-qatorga tushadi.</p></div>
+    <div class="rule"><b>Rang ma'no beradi</b><p>Firuza: ma'lumot, maslahat, yechim. Koral: muammo, «olmang», «shart emas», «erkin emas».</p></div>
+    <div class="rule"><b>Chap chetdan 60 px</b><p>Blok chapga tekislanadi (kadr enining 5,5%). Faqat MUROJAAT so'zi markazda turadi.</p></div>
+    <div class="rule"><b>Balandlik plan bo'yicha</b><p>Yaqin planda blok bo'sh joyda, odatda yuqori uchdan birida. O'rta planda ko'krak sathida (45–62%), yuzni yopmaydi.</p></div>
+    <div class="rule"><b>Nutq bilan sinxron</b><p>Lead 0,3–0,6 s oldinroq chiqadi. Kalit so'z aynan aytilgan paytda blur bilan kiradi. Sub-qator 0,4–0,8 s keyin keladi. Blok ekranda 1,5–3,5 s turadi.</p></div>
+  </div>
+</section>
+
+<section id="animatsiyalar">
+  <h2>Barcha animatsiyalar</h2>
+  <p class="lede">Har bir sahna videodagi haqiqiy kadr ustida effektni qayta yasaydi. Animatsiyalar o'zi takrorlanadi, «Qayta» tugmasi esa boshidan ko'rsatadi. Vaqtlar 30 fps kadrlar bo'yicha o'lchangan.</p>
+  <div class="demos" id="demos">
+
+    <article class="demo">
+      <div class="stage play" data-dur="3200">
+        <img class="bg" src="bg/b42.5.jpg" alt="">
+        <div class="cap" style="top:56%">
+          <div class="lead a-lead">Chaqaloqlarda tirnoq plastinkasi</div>
+          <div class="kwwrap a-out" style="--o:2.5s"><div class="kw a-kw" style="--d:.45s">YUMSHOQ</div></div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>1. Kalit so'z kirishi</h3><span class="mono">0:35–0:38</span></div>
+        <ul><li>Blur 28 px → 0, masshtab 108% → 100%, shaffoflik 0 → 1</li><li>Davomiyligi 0,2–0,27 s (6–8 kadr), ease-out</li><li>Chiqishi: blur bilan xiralashib yo'qoladi, 0,3 s</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3400">
+        <img class="bg" src="bg/b21.0.jpg" alt="">
+        <div class="cap" style="top:54%">
+          <div class="lead a-lead">Bolangiz esa</div>
+          <div class="kw a-kw" style="--d:.5s">TEZ O'SADI</div>
+          <div class="sub a-sub" style="--d:1.15s">chaqaloqlar tez o'sib ketadi</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>2. To'liq uch qavatli blok</h3><span class="mono">0:21–0:25</span></div>
+        <ul><li>Lead: 0,2 s fade, 1,2 cqw pastdan</li><li>Kalit so'z: lead'dan 0,4–0,6 s keyin</li><li>Sub-qator: o'ngga tekislanadi, 0,5–0,8 s keyin chiqadi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3000">
+        <img class="bg" src="bg/b29.0.jpg" alt="">
+        <div class="cap" style="top:52%">
+          <div class="lead a-lead">bodi</div>
+          <div class="kw pink a-kw" style="--d:.4s;font-size:10.5cqw">TORTIB TURIBDI</div>
+          <div class="sub a-sub" style="--d:1s">barmoqlarini ham</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>3. Koral (muammo) blok</h3><span class="mono">0:29–0:32</span></div>
+        <ul><li>Animatsiya firuza blok bilan bir xil, faqat rang boshqa</li><li>Uzun so'z kadr eniga sig'ishi uchun kichraytiriladi</li><li>Videoda: O'SIB KIRGAN, KICHKINA, OLMANG, ERKIN EMAS, SHART EMAS, SHUNDAY MUAMMO</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="2800">
+        <img class="bg" src="bg/b33.3.jpg" alt="">
+        <div class="cap" style="top:20%">
+          <div class="lead a-lead">Barmoqlari</div>
+          <div class="kw pink a-kw" style="--d:.5s">ERKIN EMAS</div>
+        </div>
+        <div class="ring" style="left:29%;top:62%;--d:.2s"></div>
+        <div class="tag" style="left:31%;top:71%;--d:.55s">✕ barmoqlar siqilgan</div>
+      </div>
+      <div class="meta"><div class="head"><h3>4. Muammo halqasi</h3><span class="mono">0:07,5 · 0:33,5</span></div>
+        <ul><li>Koral halqa, ~160 px, porlash bilan</li><li>Kirishi: 45% → 100% masshtab, biroz sakraydi, 0,3 s</li><li>Qora pill yorliq 0,3 s keyin chiqadi</li><li>Halqa obyekt orqasidan yuradi (tracking)</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="2600" data-js="cut">
+        <img class="bg" src="bg/b14.2.jpg" alt="">
+        <svg class="ov" viewBox="0 0 100 177.78" preserveAspectRatio="none" aria-hidden="true">
+          <defs><mask id="cutmask"><line class="cutm" x1="22" y1="125" x2="56" y2="100" stroke="#fff" stroke-width="3" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="0"/></mask></defs>
+          <line x1="22" y1="125" x2="56" y2="100" stroke="#7ff0ee" stroke-width=".7" stroke-dasharray="2 1.4" mask="url(#cutmask)" style="filter:drop-shadow(0 0 .8px #00e0e0)"/>
+        </svg>
+        <svg class="ov" viewBox="0 0 100 177.78" aria-hidden="true">
+          <g class="scis" transform="translate(56 100)">
+            <g transform="rotate(-36) scale(.55)" fill="none" stroke="#21d0cf" stroke-width="1.6">
+              <circle cx="-5" cy="-3" r="2.6"/><circle cx="-5" cy="3" r="2.6"/>
+              <path d="M-2.6 -2 L7 2.2 M-2.6 2 L7 -2.2" stroke="#fff" stroke-width="1.1"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="meta"><div class="head"><h3>5. Qaychi kesish chizig'i</h3><span class="mono">0:14,3–0:15,3</span></div>
+        <ul><li>Firuza qaychi belgisi bodik uchidan yuradi</li><li>Ortidan oq-firuza punktir chiziq chiziladi, ~0,6 s</li><li>«UCHINI qirqib qo'ying» so'zlari bilan bir vaqtda</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3700" data-js="streak">
+        <img class="bg" src="bg/b29.0.jpg" alt="">
+        <div class="rec"><div class="cn tl"></div><div class="cn tr"></div><div class="cn bl"></div><div class="cn br"></div><div class="lab"><i></i>REC</div><div class="bat"><span></span><span></span><span></span><span></span></div></div>
+        <svg class="ov streak" viewBox="0 0 100 177.78" aria-hidden="true" data-orbit="51,50,31,11,-8">
+          <g class="back"></g>
+          <image href="bg/b29.0_head.png" x="30.37" y="18.70" width="48.33" height="53.15" preserveAspectRatio="none"/>
+          <g class="front"></g>
+        </svg>
+        <div class="cap" style="top:57%">
+          <div class="lead a-lead">Ko'rib turibsiz: bolani</div>
+          <div class="kw a-kw" style="--d:2.1s;font-size:11.5cqw">KO'TARSANGIZ</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>6. REC ramka va nur izi (depth)</h3><span class="mono">0:25,2–0:29</span></div>
+        <ul><li>REC ramka: oq burchaklar, qizil miltillovchi REC, batareya belgisi</li><li>Nur izi pastdan chiqib, bosh atrofida 1,5 marta aylanadi va o'ng yuqoriga ketadi, ~2,2 s, ease-in-out</li><li>Depth: orqadan o'tganda iz boshning ortiga kiradi, ingichka, xira va biroz blur bo'ladi. Oldidan o'tganda yo'g'on va yorqin</li><li>Bosh kadrdan alohida qatlam qilib kesiladi (rotoscope/mask), iz shu ikki qatlam orasiga qo'yiladi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play wz" data-dur="2600">
+        <img class="A" src="bg/b33.3.jpg" alt="">
+        <img class="B" src="bg/b42.5.jpg" alt="">
+        <div class="flash"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>7. Zoom-blur o'tish</h3><span class="mono">0:35,0 · 1:03,2</span></div>
+        <ul><li>Eski kadr kattalashib xiralashadi, ~0,3 s</li><li>Firuza-oq chaqnash, keyin yangi kadr 130% dan 100% ga qaytadi</li><li>Yaqin plandan o'rta planga va kengroq planga o'tishda</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="4600" data-js="nail">
+        <img class="bg" src="bg/b42.5.jpg" alt="">
+        <div class="card">
+          <svg viewBox="0 0 40 52" aria-hidden="true">
+            <rect x="4" y="2" width="32" height="48" rx="15" fill="#f6cdb4"/>
+            <rect class="np" x="10" y="7" width="20" height="22" rx="10" fill="#dbfbfb" stroke="#00b6c4" stroke-width="2"/>
+            <path class="sides" d="M2 18 H11 M29 18 H38" stroke="#fc5a6a" stroke-width="2" fill="none" opacity="0"/>
+          </svg>
+          <div class="cl">yumshoq plastinka</div>
+        </div>
+        <div class="cap" style="top:58%">
+          <div class="lead a-lead">terisi esa</div>
+          <div class="kw a-kw" style="--d:.5s">YUPQA</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>8. Tirnoq ikonka kartochkasi</h3><span class="mono">0:35,2–0:41,5</span></div>
+        <ul><li>Oq yumaloq kartochka o'ng yuqorida: blur bilan, 55% → 100%, 0,25 s</li><li>Uch holat gap bilan almashadi: «yumshoq plastinka», «yupqa teri», «o'sib kirish»</li><li>Oxirgi holatda tirnoq yonida koral chiziqlar paydo bo'ladi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3000">
+        <img class="bg" src="bg/b42.5.jpg" alt="">
+        <div class="chk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="cap" style="top:58%">
+          <div class="lead a-lead">katta bo'lganda tirnoq muammosiga</div>
+          <div class="kw a-kw" style="--d:.6s;font-size:10.5cqw">DUCH KELMAYDI</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>9. Tasdiq belgisi ✓</h3><span class="mono">0:51,0</span></div>
+        <ul><li>Firuza doira sakrab chiqadi, ichida oq ✓ chiziladi</li><li>Ijobiy natija aytilganda ishlatiladi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3200">
+        <img class="bg" src="bg/b70.0.jpg" alt="">
+        <svg class="shoe" viewBox="0 0 64 40" aria-hidden="true">
+          <g class="ic">
+            <path d="M6 30 C6 18 14 10 26 10 L40 12 C48 14 56 20 58 28 L58 31 Z" fill="#222c2f"/>
+            <path d="M12 18 C20 14 30 15 38 17" stroke="#3a4a4e" stroke-width="2" fill="none"/>
+            <path d="M4 30 H60 C60 34 56 36 50 36 H10 C6 36 4 34 4 30 Z" fill="#1fc8c4"/>
+            <path d="M8 34 H56" stroke="#fff" stroke-width="1.4"/>
+          </g>
+          <g class="x" stroke="#ff5a6e" stroke-width="3.2" stroke-linecap="round"><path class="x1" d="M14 4 L52 38"/><path class="x2" d="M52 4 L14 38"/></g>
+        </svg>
+        <div class="cap" style="top:56%">
+          <div class="lead a-lead">Chaqaloqlarga kovush</div>
+          <div class="kw pink a-kw" style="--d:1.5s">SHART EMAS</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>10. Kovush belgisi va X</h3><span class="mono">0:53,3–1:03,3</span></div>
+        <ul><li>Kovush ikonkasi butun bo'lim davomida o'ng yuqorida turadi (~10 s)</li><li>«SHART EMAS» aytilganda ustiga koral X chiziladi: ikki chiziq, har biri 0,15 s</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3000">
+        <img class="bg" src="bg/b70.0.jpg" alt="">
+        <div class="cap" style="top:43%">
+          <div class="step a-lead">1-qadam</div>
+          <div class="lead a-lead" style="--d:.3s">har</div>
+          <div class="kw a-kw" style="--d:.7s">4–5 KUNDA</div>
+          <div class="sub a-sub" style="--d:1.3s">o'sib ketmasdan oling</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>11. Qadam belgisi</h3><span class="mono">1:06 · 1:12</span></div>
+        <ul><li>Firuza pill, ichida oq «1-qadam» / «2-qadam», yengil porlash bilan</li><li>Blok tepasida, lead'dan oldin chiqadi</li><li>Butun qadam davomida ekranda turadi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3000">
+        <img class="bg" src="bg/b70.0.jpg" alt="">
+        <div class="cap" style="top:43%">
+          <div class="step a-lead">2-qadam</div>
+          <div class="lead a-lead" style="--d:.2s">chaqaloqlar uchun</div>
+          <div style="display:flex;align-items:center;gap:1cqw"><span class="br-l">(</span><span class="kw a-kw" style="--d:.55s">MAXSUS</span><span class="br-r">)</span></div>
+          <div class="sub a-sub" style="--d:1.3s">qaychi bilan oling</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>12. Qavs ichidagi so'z</h3><span class="mono">1:13,4–1:16,7</span></div>
+        <ul><li>So'z blur bilan kiradi, so'ng ingichka qavslar chetdan surilib keladi, 0,3 s</li><li>Bir xil turdagi so'zlar ichidan bittasini ajratib ko'rsatish uchun</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="3900" data-js="streak">
+        <img class="bg" src="bg/b70.0.jpg" alt="">
+        <svg class="ov streak" viewBox="0 0 100 177.78" aria-hidden="true" data-orbit="47,56,23,6.5,-5">
+          <g class="back"></g>
+          <image href="bg/b70.0_head.png" x="30.00" y="35.19" width="31.85" height="36.67" preserveAspectRatio="none"/>
+          <g class="front"></g>
+        </svg>
+        <div class="big" style="--bd:2.25s">MUROJAAT</div>
+        <div class="cap" style="top:57%">
+          <div class="lead a-lead">bemalol bizga</div>
+          <div class="sub a-sub" style="--d:2.7s;justify-self:start;margin-left:20cqw">qiling</div>
+        </div>
+      </div>
+      <div class="meta"><div class="head"><h3>13. Markazdagi katta so'z</h3><span class="mono">1:25,5–1:27,4</span></div>
+        <ul><li>Chaqiruv (CTA) so'zi tepada, markazda, ~160 px</li><li>Oldin depth'li nur izi bosh atrofida aylanadi, chiqib ketayotganda so'z blur bilan paydo bo'ladi</li><li>Videoda bu yagona markazlashgan so'z</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play" data-dur="4000">
+        <img class="bg" src="bg/b42.5.jpg" alt="">
+        <div class="sub-done">Obuna bo'ldingiz ✓</div>
+        <div class="sub-card"><div class="av">PM</div><div class="nm"><b>PODO MASTER</b><span>podolog · chaqaloqlarham</span></div><div class="btn"><span class="todo">Obuna</span><span class="done">Obuna ✓</span></div></div>
+        <div class="ripple"></div>
+        <div class="cursor"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>14. Obuna kartochkasi</h3><span class="mono">1:29,1–1:30,9</span></div>
+        <ul><li>Oq pill kartochka pastdan suzib chiqadi, 0,25 s</li><li>Barmoq nuqtasi «Obuna» tugmasiga borib bosadi, tugma atrofida halqa tarqaladi</li><li>Tugma oqarib «Obuna ✓» bo'ladi, tepada «Obuna bo'ldingiz ✓» chiqadi</li><li>Butun ketma-ketlik ~1,8 s</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage play outro" data-dur="3800">
+        <img class="bg" src="bg/b42.5.jpg" alt="">
+        <div class="dim"></div>
+        <div class="brand"><div class="word" id="ow">PODO MASTER</div><div class="ln"></div><div class="tagline">ПЕДИКЮРА И ПОДОЛОГИИ</div></div>
+      </div>
+      <div class="meta"><div class="head"><h3>15. Outro logotip</h3><span class="mono">1:31,0–1:33,9</span></div>
+        <ul><li>Fon 0,3 s ichida xiralashib qorayadi</li><li>Firuza chiziq markazdan ikki tomonga o'sadi</li><li>«PODO MASTER» harflari birin-ketin chiqadi (har 2 kadrda bittadan), keyin tagline</li><li>Oxirida harflar bo'ylab firuza yaltirash o'tadi; musiqa ~2,5 s ichida so'nadi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+  </div>
+</section>
+
+<section id="kesimsiz">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="foot" viewBox="0 0 200 260">
+        <path d="M100 252 C 52 252 38 200 44 150 C 50 104 62 80 102 78 C 142 76 162 102 160 150 C 158 206 146 252 100 252 Z" fill="#f4c9ae"/>
+        <path d="M78 120 C 70 160 74 205 96 235" stroke="#e6ad8e" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
+        <ellipse cx="72" cy="62" rx="21" ry="25" fill="#f4c9ae"/>
+        <circle cx="110" cy="52" r="13.5" fill="#f4c9ae"/><circle cx="136" cy="58" r="11.5" fill="#f4c9ae"/><circle cx="156" cy="71" r="10" fill="#f4c9ae"/><circle cx="170" cy="90" r="8.5" fill="#f4c9ae"/>
+        <ellipse cx="72" cy="51" rx="11" ry="10" fill="#e6fbfb" stroke="#00b6c4" stroke-width="2.4"/>
+        <ellipse cx="110" cy="46" rx="6" ry="5.5" fill="#e6fbfb" stroke="#00b6c4" stroke-width="1.6"/><ellipse cx="136" cy="53" rx="5" ry="4.5" fill="#e6fbfb" stroke="#00b6c4" stroke-width="1.4"/><ellipse cx="156" cy="67" rx="4.2" ry="3.8" fill="#e6fbfb" stroke="#00b6c4" stroke-width="1.2"/><ellipse cx="170" cy="87" rx="3.6" ry="3.2" fill="#e6fbfb" stroke="#00b6c4" stroke-width="1.1"/>
+      </symbol>
+      <symbol id="toe-ok" viewBox="0 0 100 130">
+        <path d="M18 130 V50 C18 12 82 12 82 50 V130 Z" fill="#f4c9ae"/>
+        <path d="M31 78 V37 H69 V78 Q50 86 31 78 Z" fill="#e6fbfb" stroke="#00b6c4" stroke-width="2.6" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="toe-bad" viewBox="0 0 100 130">
+        <path d="M18 130 V50 C18 12 82 12 82 50 V130 Z" fill="#f4c9ae"/>
+        <path d="M36 78 V56 Q50 40 64 56 V78 Q50 86 36 78 Z" fill="#e6fbfb" stroke="#00b6c4" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M30 60 Q34 64 37 70 M70 60 Q66 64 63 70" stroke="#fc5a6a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="eyebrow">Yangi referenslar · fullscreen</div>
+  <h2>To'liq ekranli animatsiya: kadr uzilmaydi</h2>
+  <p class="lede">Siz yuborgan ikkala referensda animatsiya video ustidagi qatlam emas, butun ekranni egallaydigan alohida grafik sahna. Shuning uchun bu bo'limda video kadrlari ishlatilmaydi. Hamma narsa chizilgan: fon, ikonkalar, oyoq va tirnoq rasmlari. Mazmun esa internetdagi ishonchli manbalardan olingan (AAP va bolalar podologlari, pastdagi ro'yxatga qarang). Barcha sahnalar bitta katta kanvasda turadi, virtual kamera ular orasida to'xtovsiz suzadi.</p>
+  <div class="refmap">
+    <div class="rm-h"><span>Referensda</span><span>Ixlos opa uslubida</span></div>
+    <div><span>To'q jigarrang-qizil monoxrom fon, don (grain), qalin vinyetka</span><span>To'q firuza-qora fon (#06110F → #10302D), xuddi shunday don va vinyetka. Urg'u firuza va koral</span></div>
+    <div><span>3D robot va niqob sahna markazida, matn ularning orqasida</span><span>Chizilgan chaqaloq oyog'i markazda, ulkan «TIRNOQ» so'zi uning orqasida</span></div>
+    <div><span>Fonda sochilgan so'roq belgilari va shakllar</span><span>Fonda mayda firuza «+» va nuqtalar, kamera harakatini sezdiradi</span></div>
+    <div><span>Kichik serif va katta grotesk juftligi (from / Faces)</span><span>Kichik Inter Tight 600 lead va katta Inter Tight 900 kalit so'z</span></div>
+    <div><span>3D ikonkalar (cho'tka, soat) so'z yonida suzadi</span><span>Bodik, kovush, qaychi ikonkalari suzib turadi</span></div>
+  </div>
+
+  <div class="main-fs">
+    <div class="stage fs" data-dur="13500" data-js="canvas" data-cam="main">
+      <div class="world wbig">
+        <div class="decor"></div>
+        <div class="panel" style="left:0;top:0">
+          <div class="cap" style="top:9%;left:0;right:0;justify-items:center"><div class="lead">Chaqalog'ingiz</div></div>
+          <div class="behind" style="top:15%"><div class="kw tw-css" data-text="TIRNOG'I" style="font-size:20.5cqw;color:var(--teal)">TIRNOG'I</div></div>
+          <svg class="foot" viewBox="0 0 200 260" aria-hidden="true"><use href="#foot"/></svg>
+          <div class="cap" style="top:89%;left:0;right:0;justify-items:center"><div class="sub ws-css" data-text="o'sib kirmasligi uchun 3 ta qoida" style="justify-self:center;font-size:4.6cqw">o'sib kirmasligi uchun 3 ta qoida</div></div>
+        </div>
+        <div class="panel" style="left:100cqw;top:0">
+          <div class="cap" style="top:22%;left:7cqw">
+            <div class="step">1-qoida · qachon</div>
+            <div class="lead">birinchi haftalarda qo'l tirnoqlarini</div>
+            <div class="kw" style="font-size:13cqw">HAFTASIGA</div>
+            <div class="kw" style="font-size:30cqw;line-height:.85">2×</div>
+            <div class="sub" style="justify-self:start;font-size:4.4cqw;margin-top:3cqw">oyoq tirnoqlari: oyiga 1–2 marta</div>
+            <div class="sub" style="justify-self:start;font-size:4.4cqw">eng qulay payt: cho'milgandan keyin yoki uyquda</div>
+          </div>
+          <div class="src">manba: AAP · HealthyChildren.org</div>
+        </div>
+        <div class="panel" style="left:100cqw;top:177.78cqw">
+          <div class="cap" style="top:9%;left:7cqw"><div class="step">2-qoida · qanday</div><div class="kw" style="font-size:13cqw">TO'G'RI KESING</div></div>
+          <div class="toes">
+            <figure class="toe ok"><svg viewBox="0 0 100 130" aria-hidden="true"><use href="#toe-ok"/><line class="cutline" x1="12" y1="37" x2="88" y2="37" stroke="#5ff4ef" stroke-width="2.2" stroke-dasharray="5 4"/></svg><figcaption><b class="t">✓ to'g'ri chiziq bo'ylab</b><span>burchaklar yumaloqlanmaydi</span></figcaption></figure>
+            <figure class="toe bad"><svg viewBox="0 0 100 130" aria-hidden="true"><use href="#toe-bad"/></svg><figcaption><b class="c">✕ yumaloq va kalta</b><span>burchak teriga botadi</span></figcaption></figure>
+          </div>
+          <div class="cap" style="top:83%;left:7cqw"><div class="sub" style="justify-self:start;font-size:4.2cqw">asbob: bolalar kusachkasi, uchi to'mtoq qaychi yoki yumshoq egov</div></div>
+        </div>
+        <div class="panel" style="left:200cqw;top:177.78cqw">
+          <div class="cap" style="top:9%;left:7cqw"><div class="step">3-qoida · nima xalaqit beradi</div><div class="kw pink" style="font-size:14cqw">3 TA SABAB</div></div>
+          <div class="tiles" style="top:38%">
+            <div class="tile" style="--i:0"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 5 L8 9 L4 16 L9 18 L11 15 L11 35 L18 35 L20 27 L22 35 L29 35 L29 15 L31 18 L36 16 L32 9 L27 5 Q20 9 13 5 Z" fill="#f4fbfa" stroke="#00c0c0" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="13" r="1.3" fill="#123"/><circle cx="20" cy="18" r="1.3" fill="#123"/></svg><span>tor bodik va paypoq</span></div>
+            <div class="tile" style="--i:1"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 30 C6 18 14 10 26 10 L40 12 C48 14 56 20 58 28 L58 31 Z" fill="#2a383b"/><path d="M4 30 H60 C60 34 56 36 50 36 H10 C6 36 4 34 4 30 Z" fill="#1fc8c4"/><path d="M8 34 H56" stroke="#fff" stroke-width="1.4"/></svg><span>erta kiygizilgan kovush</span></div>
+            <div class="tile" style="--i:2"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="30" r="5" stroke="#00c0c0"/><circle cx="23" cy="33" r="5" stroke="#00c0c0"/><path d="M14.5 26 L32 6 M19.5 28.5 L34 10" stroke="#f2fbfb"/></g></svg><span>juda kalta kesish</span></div>
+          </div>
+          <div class="cap" style="top:74%;left:7cqw"><div class="sub" style="justify-self:start;font-size:4.4cqw">yurmaguncha oyoq kiyim shart emas: issiq paypoq yetarli</div></div>
+        </div>
+        <div class="panel" style="left:300cqw;top:177.78cqw">
+          <div class="fsbrand"><div class="pill-pm">• PODOLOG MASLAHATI</div><div class="wordx stag" data-text="PODO MASTER">PODO MASTER</div><div class="lnx"></div><div class="tagx">ПЕДИКЮРА И ПОДОЛОГИИ</div></div>
+        </div>
+      </div>
+      <div class="grain"></div><div class="vign"></div>
+    </div>
+    <div class="meta">
+      <div class="head"><h3>Asosiy namuna: 13,5 soniyalik kesimsiz sahna</h3><span class="mono">ref 1 + ref 2</span></div>
+      <ul>
+        <li><b>1-sahna (0–2 s).</b> Chizilgan oyoq pastdan ko'tariladi, uning orqasida «TIRNOG'I» harfma-harf yoziladi</li>
+        <li><b>O'tish (0,5 s).</b> Kamera o'ngga surilib ketadi, harakat paytida blur</li>
+        <li><b>2-sahna.</b> «HAFTASIGA 2×»: qo'l tirnoqlari birinchi haftalarda haftasiga ~2 marta, oyoq tirnoqlari oyiga 1–2 marta</li>
+        <li><b>O'tish.</b> Kamera pastga tushadi</li>
+        <li><b>3-sahna.</b> «TO'G'RI KESING»: chapda to'g'ri kesilgan tirnoq, ustidan punktir chiziq yuradi. O'ngda yumaloq va kalta kesilgan tirnoq, burchaklarida koral belgi</li>
+        <li><b>4-sahna.</b> «3 TA SABAB»: tor bodik va paypoq, erta kiygizilgan kovush, juda kalta kesish. Ikonkalar birin-ketin chiqib suzib turadi</li>
+        <li><b>5-sahna.</b> PODO MASTER logotipi</li>
+        <li>Fonda doim don, vinyetka va sochilgan firuza belgilar bor. Video kadrlari ishlatilmagan</li>
+      </ul>
+      <button class="replay" type="button">↻ Qayta</button>
+    </div>
+  </div>
+
+  <h3 style="margin-top:6px">Alohida usullar (to'liq ekranda)</h3>
+  <div class="demos">
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3600">
+        <div class="decor sm"></div>
+        <div class="push"><div class="behind" style="top:16%"><div class="kw dtx" style="font-size:27cqw">TIRNOQ</div></div><svg class="foot" viewBox="0 0 200 260" aria-hidden="true"><use href="#foot"/></svg></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>B. Matn obyekt orqasida</h3><span class="mono">ref 2 · 0–1 s</span></div>
+        <ul><li>Chizilgan oyoq oldinda, ulkan so'z uning ortida</li><li>So'z pastdan blur bilan ko'tariladi (0,8 s), oyoq sakrab chiqadi</li><li>Butun sahna sekin yaqinlashadi (100% → 108%)</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3000">
+        <div class="decor sm"></div>
+        <div class="cap" style="top:40%"><div class="lead a-lead">Chaqalog'ingiz tirnog'i</div><div class="kw pink scr" data-text="O'SIB KIRMASIN" style="font-size:10.2cqw">O'SIB KIRMASIN</div></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>C. Harflar tartibsiz chiqadi</h3><span class="mono">ref 2 · 2,4–3,1 s</span></div>
+        <ul><li>Harflar tasodifiy tartibda, har biri blur bilan paydo bo'ladi, jami ~0,6 s</li><li>Muqova sarlavhasi va asosiy savol uchun</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3400" data-js="type">
+        <div class="push"><div class="decor sm"></div></div>
+        <div class="cap" style="top:40%"><div class="lead">Tirnoqni</div><div class="kw tw" data-text="TO'G'RI" style="color:#eaf6f4;font-size:16cqw">TO'G'RI</div><div class="sub ww" data-text="burchaklarini yumaloqlamasdan kesing" style="justify-self:start;font-size:4.4cqw;color:var(--teal)">burchaklarini yumaloqlamasdan kesing</div></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>D. Yozuv mashinkasi</h3><span class="mono">ref 1 · 0–1,5 s</span></div>
+        <ul><li>Kalit so'z harfma-harf yoziladi, har harf 45 ms</li><li>Pastki qator so'zma-so'z chiqadi, nutq tezligida (~180 ms)</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3600">
+        <div class="push"><div class="decor sm"></div></div>
+        <svg class="float-ic" viewBox="0 0 40 40" aria-hidden="true" style="left:58%;top:24%;width:30cqw;height:30cqw">
+          <g fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="30" r="5" stroke="#00c0c0"/><circle cx="23" cy="33" r="5" stroke="#00c0c0"/><path d="M14.5 26 L32 6 M19.5 28.5 L34 10" stroke="#f2fbfb"/></g>
+        </svg>
+        <div class="cap" style="top:52%"><div class="lead a-lead">chaqaloqlar uchun</div><div class="kw a-kw" style="--d:.4s">MAXSUS</div><div class="sub a-sub" style="--d:.9s">uchi to'mtoq bolalar qaychisi</div></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>E. Suzib turuvchi ikonka</h3><span class="mono">ref 1 · 6,7–8 s</span></div>
+        <ul><li>Ikonka so'z yonida sakrab chiqadi (0 → 110% → 100%), keyin sekin suzadi</li><li>Ostida yumshoq firuza porlash</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3800" data-js="disperse">
+        <div class="decor sm"></div>
+        <canvas class="pcv"></canvas>
+        <div class="cap" style="top:56%"><div class="lead a-lead" style="--d:.2s">yurmaguncha kovush</div><div class="kw pink a-kw" style="--d:1.5s">SHART EMAS</div><div class="sub a-sub" style="--d:2s">issiq paypoq yetarli</div></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>F. Zarrachalarga sochilish</h3><span class="mono">ref 2 · 0–0,3 s</span></div>
+        <ul><li>Ikonka o'ng chetidan boshlab mayda bo'laklarga ajraladi va uchib ketadi, ~1,2 s</li><li>«Kerak emas» degan joyda X o'rniga</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3200">
+        <div class="decor sm"></div>
+        <svg class="foot rf-bg" viewBox="0 0 200 260" aria-hidden="true" style="top:auto;bottom:6%"><use href="#foot"/></svg>
+        <div class="cap" style="top:12%"><div class="lead a-lead" style="--d:.6s">Barcha xizmatlarimiz</div><div class="kw rf-kw">CHAQALOQLAR</div><div class="sub a-sub" style="--d:1.3s">uchun ham bor</div></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>G. Fokus o'tishi</h3><span class="mono">ref 2 · 4,7–5,1 s</span></div>
+        <ul><li>Obyekt xiradan aniqqa o'tadi va 112% dan 100% gacha kichrayadi, ~0,6 s</li><li>Kalit so'zning harflar oralig'i torayib, blurdan chiqadi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+  </div>
+
+  <h3 style="margin-top:8px">Mazmun manbalari</h3>
+  <div class="rules">
+    <div class="rule"><b>Qancha tez-tez kesish</b><p>Birinchi haftalarda qo'l tirnoqlari tez o'sadi, haftasiga ~2 marta kesiladi. Oyoq tirnoqlari oyiga 1–2 marta. Cho'milgandan keyin yoki uyquda kesish qulay. Asbob: yumshoq egov, bolalar kusachkasi yoki uchi to'mtoq qaychi. <a href="https://www.healthychildren.org/English/ages-stages/baby/bathing-skin-care/Pages/Nail-Care-Fingers-and-Toes.aspx" target="_blank" rel="noopener">AAP · HealthyChildren.org</a></p></div>
+    <div class="rule"><b>Nega o'sib kiradi</b><p>Tor paypoq, oyoqli pijama va bodik, oyoq kiyim, juda kalta yoki yumaloq kesish. Oyoq tirnog'i to'g'ri chiziq bo'ylab, burchaklarini yumaloqlamasdan kesiladi. <a href="https://www.in.pampers.com/baby/development/article/ingrown-toenail-on-baby-what-to-do" target="_blank" rel="noopener">Pampers</a> · <a href="https://www.footankleaz.com/blog/child/pediatric-ingrown-toenail/" target="_blank" rel="noopener">Foot &amp; Ankle AZ</a> · <a href="https://thefootpractice.com/pediatric-podiatry/ingrown-toenails-children/" target="_blank" rel="noopener">The Foot Practice</a></p></div>
+    <div class="rule"><b>Kovush shartmi</b><p>Yura boshlagunicha oyoq kiyim kerak emas, issiqlik uchun paypoq yoki yumshoq botinka yetarli. Birinchi oyoq kiyim odatda 9–18 oylikda, qadam tashlay boshlaganda olinadi. <a href="https://www.clarkpodiatry.com/keep-babies-barefoot-until-walking/" target="_blank" rel="noopener">Clark Podiatry</a> · <a href="https://www.eriepodiatrists.com/blogs/item/165-when-babies-need-shoes-and-how-to-choose-the-right-pair" target="_blank" rel="noopener">Erie Podiatrists</a></p></div>
+    <div class="rule"><b>Qachon shifokorga</b><p>Tirnoq atrofida qizarish, shish, og'riq yoki yiring bo'lsa. Chaqaloq aytolmaydi, shuning uchun paypoq kiyganda yig'lashi ham belgi bo'lishi mumkin. <a href="https://www.momjunction.com/articles/ingrown-toenail-in-babies-causes-and-symptoms_00339013/" target="_blank" rel="noopener">MomJunction</a></p></div>
+  </div>
+  <p class="note">Ixlos opaning videosida «kusachka bilan olmang» deyilgan, AAP esa bolalar kusachkasini ham xavfsiz asboblar qatoriga qo'shadi. Shuning uchun animatsiyada barcha uch asbob ko'rsatildi. Matnni opaning fikriga moslashtirish kerak bo'lsa, ayting.</p>
+</section>
+
+<section id="absalix">
+  <div class="eyebrow">After Effects loyihalari · absalix</div>
+  <h2>3 ta tayyor loyihadan olingan usullar</h2>
+  <p class="lede">Arxivda 3 ta After Effects 2025 loyihasi bor: 4K vertikal (2160×3840), 23,98 va 30 fps. Videolar muallifning kompyuterida qolgan, faylda faqat montaj tuzilmasi bor. Shuning uchun har bir kompozitsiya, qatlam, effekt, kalit kadr va kamera harakatini fayl ichidan o'qib oldim. Quyida Ixlos opa uchun foydali usullar jonli demo qilib qayta yasalgan.</p>
+
+  <div class="aeprojects">
+    <div class="aep"><b>Reels 1 · 23,3 s</b><span class="mono muted">orginal reels 1 · 31 qatlam</span><p>Studiya reklamasi. Hook'da «ISOMEDIA OGOHLANTIRADI» so'zi odam orqasida turadi (Roto Brush bilan oldi va orqasi ajratilgan). CTA so'zma-so'z: har so'z 0,3–0,5 s.</p></div>
+    <div class="aep"><b>Reels 2 · 12,4 s</b><span class="mono muted">ORGINAL REELS 1 · 27 qatlam</span><p>Kirishda kamera 134% dan 100% ga chekinadi. 3D ikonkalar yondan uchib kirib chiqib ketadi, matn ularga bog'langan. 22000 px uzunlikdagi kanvasda 8 ta video kartochka 2,6 s ichida suriladi.</p></div>
+    <div class="aep"><b>Reels 3 · 21,3 s</b><span class="mono muted">ORGINAL REELS 3 · 35 qatlam + 45 ta o'tish preseti</span><p>Haqiqiy 3D kamera: odam atrofida qiyshaygan kartochkalar suzadi, kamera ular orasida uchadi. Keyin kamera oldinga sho'ng'ib, keyingi sahnaga kesimsiz kiradi.</p></div>
+  </div>
+
+  <div class="refmap">
+    <div class="rm-h"><span>Loyihada topilgan</span><span>Ixlos opaga</span></div>
+    <div><span>3D kamera Null'ga bog'langan: Z bo'yicha 503 → 1125 px (0,77 s), keyin chapga va o'ngga kartochkalarga buriladi, 2,9 s da orqaga chekinadi</span><span>✅ Olamiz: opa (yoki chizilgan oyoq) atrofida maslahat kartochkalari, kamera ular orasida uchadi</span></div>
+    <div><span>Sho'ng'ish o'tishi: kamera 0,7 s da Z −293 → 1784 px uchadi. Keyingi kadr 20% o'lchamda turadi va kattalashib ekranni to'ldiradi. Ustida Directional Blur va Optics Compensation</span><span>✅ Olamiz: kesim o'rniga. Ixlos videosidagi 0:25 va 1:03 o'tishlariga to'g'ri keladi</span></div>
+    <div><span>Video kartochkalar karuseli: yumaloq ramka, Gradient Ramp chegara, Deep Glow va CC Light Sweep</span><span>✅ Olamiz: 0:00–0:25 dagi makro kadrlarni bitta lentada ko'rsatish uchun</span></div>
+    <div><span>So'zma-so'z CTA (Montserrat Bold 133, har so'z alohida qatlam, Light Sweep)</span><span>✅ Olamiz: «bizga murojaat qiling» yakuni uchun</span></div>
+    <div><span>Animation Composer: «Overshoot» (harflar sakrab chiqadi), «LKC» blur kirish va chiqish</span><span>✅ Olamiz: sarlavhalar uchun. Blur kirish bizda allaqachon bor</span></div>
+    <div><span>Kirishda kamera 134% → 100% chekinadi, oxirida 100% → 130% sekin yaqinlashadi</span><span>✅ Olamiz: har bir to'liq ekranli sahnaga</span></div>
+    <div><span>Shatter + Invert miltillash (9,67–10,07 s), Pixellari piksel shrifti, to'q qizil (#A50000) palitra</span><span>❌ Olmaymiz: glitch'ga o'xshaydi, shrift va rang brendga mos emas</span></div>
+  </div>
+
+  <div class="demos">
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3400" data-js="cam3d">
+        <div class="decor sm"></div>
+        <div class="s3d">
+          <div class="cam">
+            <svg class="foot f3d" viewBox="0 0 200 260" aria-hidden="true"><use href="#foot"/></svg>
+            <div class="card3d c1"><span class="ck">1-qoida</span><b>HAFTASIGA<br><em>2×</em></b></div>
+            <div class="card3d c2"><span class="ck">2-qoida</span><svg viewBox="0 0 100 130" aria-hidden="true"><use href="#toe-ok"/></svg><b style="font-size:4.6cqw">TO'G'RI KESING</b></div>
+            <div class="card3d c3"><span class="ck pinkck">3-qoida</span><b class="c" style="font-size:5.4cqw">TOR KIYIM<br>YO'Q</b></div>
+          </div>
+        </div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>H. 3D kamera kartochkalar orasida</h3><span class="mono">Reels 3 · 0–2,9 s</span></div>
+        <ul><li>Markazda obyekt, atrofida −20° … +25° qiyshaygan uchta kartochka</li><li>Kamera avval yaqinlashadi (0,77 s), keyin chap kartochkaga, so'ng o'ngga buriladi va orqaga chekinadi</li><li>Kartochkalarda firuza gradient chegara va porlash</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3200">
+        <div class="zt-a">
+          <div class="decor sm"></div>
+          <div class="cap" style="top:12%"><div class="lead">2-qoida</div><div class="kw" style="font-size:13cqw">TO'G'RI KESING</div></div>
+          <div class="zt-hole"><div class="zt-b-mini"></div></div>
+        </div>
+        <div class="zt-b">
+          <div class="decor sm"></div>
+          <div class="cap" style="top:38%"><div class="lead">3-qoida</div><div class="kw pink" style="font-size:14cqw">3 TA SABAB</div><div class="sub">tor bodik · kovush · kalta kesish</div></div>
+        </div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>I. Sahnaga sho'ng'ib o'tish</h3><span class="mono">Reels 3 · 2,93–3,63 s</span></div>
+        <ul><li>Keyingi sahna markazda kichik (20%) kartochka bo'lib turadi</li><li>Kamera 0,7 s ichida unga sho'ng'iydi, harakat yo'nalishida blur bo'ladi</li><li>Kesim yo'q: oldingi sahna ekrandan chiqib ketadi, yangisi ekranni to'ldiradi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="4200">
+        <div class="decor sm"></div>
+        <div class="cap" style="top:9%"><div class="lead">stol ustida</div><div class="kw" style="font-size:12cqw">NIMA KO'RDIK?</div></div>
+        <div class="strip">
+          <div class="pc"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 5 L8 9 L4 16 L9 18 L11 15 L11 35 L18 35 L20 27 L22 35 L29 35 L29 15 L31 18 L36 16 L32 9 L27 5 Q20 9 13 5 Z" fill="#f4fbfa" stroke="#00c0c0" stroke-width="1.6" stroke-linejoin="round"/></svg><span>tor bodik</span></div>
+          <div class="pc"><svg viewBox="0 0 200 260" aria-hidden="true"><use href="#foot"/></svg><span>botgan oyoq</span></div>
+          <div class="pc"><svg viewBox="0 0 100 130" aria-hidden="true"><use href="#toe-bad"/></svg><span>o'sib kirgan</span></div>
+          <div class="pc"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="30" r="5" stroke="#00c0c0"/><circle cx="23" cy="33" r="5" stroke="#00c0c0"/><path d="M14.5 26 L32 6 M19.5 28.5 L34 10" stroke="#f2fbfb"/></g></svg><span>uchini qirqish</span></div>
+          <div class="pc"><svg viewBox="0 0 100 130" aria-hidden="true"><use href="#toe-ok"/></svg><span>to'g'ri kesim</span></div>
+          <div class="pc"><b class="t" style="font:900 14cqw/1 var(--f-display)">2×</b><span>haftasiga</span></div>
+        </div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>J. Kartochkalar karuseli</h3><span class="mono">Reels 2 · 4,38–6,97 s</span></div>
+        <ul><li>Telefon shaklidagi kartochkalar bitta uzun lentada yonma-yon turadi</li><li>Lenta 2,6 s ichida o'ngdan chapga suriladi, harakat paytida blur bo'ladi</li><li>Har bir kartochkada firuza-koral gradient chegara, porlash va ustidan o'tadigan yorug'lik chizig'i</li><li>Videoda kartochkalar ichida makro kadrlar bo'ladi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3600" data-js="words">
+        <div class="decor sm"></div>
+        <div class="wbw" data-words="Farzandingizda|shunday|muammo|bo'lsa|bizga|MUROJAAT|qiling!" data-times="0|420|820|1180|1500|1820|2420"></div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>K. So'zma-so'z CTA</h3><span class="mono">Reels 1 · 20,8–25,6 s</span></div>
+        <ul><li>Ekranda bir vaqtda bitta so'z, har biri 0,3–0,5 s (nutq ritmida)</li><li>So'z kichik sakrash bilan chiqadi, ustidan yorug'lik chizig'i o'tadi</li><li>Asosiy so'z (MUROJAAT) firuza rangda va uzunroq turadi</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+    <article class="demo">
+      <div class="stage fs" data-dur="3000">
+        <div class="decor sm"></div>
+        <div class="intro-pull">
+          <div class="cap" style="top:36%;left:0;right:0;justify-items:center"><div class="lead">podolog maslahati</div><div class="kw ovs" data-text="3 TA QOIDA" style="font-size:16cqw">3 TA QOIDA</div><div class="sub" style="justify-self:center">bodik · kovush · qaychi</div></div>
+        </div>
+        <div class="grain"></div><div class="vign"></div>
+      </div>
+      <div class="meta"><div class="head"><h3>L. Harflar sakrab chiqadi + kamera chekinishi</h3><span class="mono">Reels 2 · 0–2,1 s</span></div>
+        <ul><li>Har bir harf pastdan, kichik burilish bilan, 110% gacha sakrab chiqadi (har 40 ms da bittadan)</li><li>Bir vaqtda butun sahna 134% dan 100% ga chekinadi</li><li>Sarlavha va bo'lim boshlanishi uchun</li></ul></div>
+      <button class="replay" type="button">↻ Qayta</button>
+    </article>
+
+  </div>
+
+  <h3 style="margin-top:8px">Bu loyihalarni ochish uchun nima kerak</h3>
+  <div class="rules">
+    <div class="rule"><b>After Effects 2025</b><p>Loyihalar AE 25.0 da saqlangan. Eski versiyada ochilmaydi.</p></div>
+    <div class="rule"><b>Animation Composer</b><p>Matn va blur animatsiyalarining aksariyati shu plagin presetlari (ZXI, LKC, PYJ) orqali ishlaydi. Plaginsiz ular harakatsiz qoladi.</p></div>
+    <div class="rule"><b>Deep Glow</b><p>Kartochka chegaralari va ikonkalardagi porlash. Pullik plagin, o'rniga AE'ning o'zidagi Glow ishlatilsa bo'ladi.</p></div>
+    <div class="rule"><b>Videolar yo'q</b><p>Hamma kadrlar muallifning kompyuteridagi papkalarga bog'langan (masalan, Telegram Desktop). Loyiha ochilganda ular «missing» bo'ladi va o'z videolaringiz bilan almashtiriladi.</p></div>
+    <div class="rule"><b>Shriftlar</b><p>Montserrat (Bold, SemiBold), Satoshi Medium, Morganite Bold, Amostely Signature, mr_HamiltoneG, Pixellari. Ixlos uslubida bular o'rniga Inter Tight ishlatiladi.</p></div>
+    <div class="rule"><b>O'tish presetlari (Reels 3)</b><p>45 ta tayyor kompozitsiya: OpZoom Shake, Lens Zoom (kirish va chiqish, aylanish bilan), Elegant Single Line (yo'nalishli chiziq), Arrow va Circle DispMap. Loyihada amalda 3 tasi ishlatilgan.</p></div>
+  </div>
+</section>
+
+<section id="timeline">
+  <h2>To'liq matn xronologiyasi</h2>
+  <p class="lede">Ekranga chiqadigan barcha 33 ta matn bloki va effekt, vaqti bilan. Har bir qatorga videodan olingan kadr qo'yilgan.</p>
+  <div class="tl" id="tl"></div>
+</section>
+
+<section id="ovoz">
+  <h2>Ovoz va musiqa</h2>
+  <div class="audio">
+    <div class="meter"><span class="muted">Umumiy balandlik (ikkala versiya)</span><b>−14 LUFS</b><div class="barx"><i style="width:86%"></i></div><p class="muted" style="font-size:13px">Instagram va TikTok uchun standart daraja. Musiqali versiyada dinamik diapazon 3,6 LU, musiqasizda 4,6 LU.</p></div>
+    <div class="meter"><span class="muted">Ovoz sathi</span><b>≈ −16 dBFS</b><div class="barx"><i style="width:78%"></i></div><p class="muted" style="font-size:13px">Shovqin tozalangan. Musiqasiz versiyada pauzalarda to'liq jimlik (gate qo'yilgan).</p></div>
+    <div class="meter"><span class="muted">Musiqa foni (pauzalarda)</span><b>≈ −23 dBFS</b><div class="barx"><i style="width:56%"></i></div><p class="muted" style="font-size:13px">Ovozdan taxminan 7 dB past, gapni bosib ketmaydi. Oxirgi ~2,5 s da so'nadi.</p></div>
+  </div>
+  <p class="note">Musiqa trekining nomi va tempi aniqlanmadi. Ovoz effektlarini (whoosh va hokazo) musiqadan ajratib bo'lmadi, chunki ikkala versiya alohida normallashtirilgan.</p>
+</section>
+
+<section id="muqova">
+  <h2>Muqova qanday o'zgargan</h2>
+  <p class="lede">Repo tarixida muqovaning 3 ta versiyasi saqlangan, hammasi 19-noyabrda qilingan. Har bir keyingi versiyada brend elementlari ko'paygan.</p>
+  <div class="covers">
+    <figure><img src="cover_v1.jpg" alt="1-versiya: videoning birinchi kadri, BARMOQLARINI yozuvi"><figcaption><b>1-versiya</b><span class="mono muted">877d7d4</span><span class="muted">Videoning birinchi kadri: bodik yaqin planda, «BARMOQLARINI» matni. Logotip yo'q.</span></figcaption></figure>
+    <figure><img src="cover_v2.jpg" alt="2-versiya: podolog stili, PODOLOG MASLAHATI pill va PODO MASTER logotipi"><figcaption><b>2-versiya · podolog stili</b><span class="mono muted">7e9bfbb</span><span class="muted">Opa chaqaloq bilan, pastda qorong'i gradient. «• PODOLOG MASLAHATI» pill, «qisyaptimi? ✕» va PODO MASTER logotipi qo'shilgan.</span></figcaption></figure>
+    <figure><img src="cover.jpg" alt="3-versiya: O'SIB KIRMASIN sarlavhasi va 3 TA QOIDA"><figcaption><b>3-versiya · hozirgi</b><span class="mono muted">f9d164c</span><span class="muted">Tepada ham gradient, koral sarlavha «O'SIB KIRMASIN». Pastda «bodik · kovush · qaychi —» va firuza «3 TA QOIDA».</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="manbalar">
+  <h2>Qayerdan qidirildi</h2>
+  <div class="rules">
+    <div class="rule"><b>Cloud repo, butun tarix</b><p>14 ta commit. Repoda montaj kodi, Remotion loyihasi yoki stil fayli hech qachon bo'lmagan: faqat videolar, muqovalar va <code>video-setup.sh</code>.</p></div>
+    <div class="rule"><b>Yengil videolar</b><p>94d2460 commit'idagi LFS'siz versiyalar. Hamma tahlil shu videolardan qilingan.</p></div>
+    <div class="rule"><b>Montaj qilgan sessiya</b><p>Commit'larda montaj qilgan Claude sessiyasi ko'rsatilgan. U endi mavjud emas, shuning uchun undagi kod va tanlangan musiqani tiklab bo'lmadi.</p></div>
+    <div class="rule"><b>Boshqa joylar</b><p>Sizning artifact'laringiz orasida boshqa stil sahifasi yo'q. ETOMODA va azzaton repolari tekshirilmadi: ular yopiq va video bilan bog'liq emas.</p></div>
+  </div>
+</section>
+
+<section id="retsept">
+  <h2>Keyingi video uchun montaj tartibi</h2>
+  <ol class="recipe">
+    <li><div><b>Ovozni tozalash</b>Shovqinni olib tashlang, pauzalarni qisqartiring, umumiy sathni −14 LUFS ga keltiring.</div></li>
+    <li><div><b>Planlarni joylash</b>Avval makro yoki yaqin planlar (muammoni ko'rsatish), keyin opa o'rta planda (tushuntirish), oxirida kengroq plan (maslahat va qadamlar).</div></li>
+    <li><div><b>Kalit so'zlarni tanlash</b>Har bir iboradan bitta so'zni ajrating. Muammo bo'lsa koral, ma'lumot yoki yechim bo'lsa firuza rang bering.</div></li>
+    <li><div><b>Matn bloklarini nutqqa bog'lash</b>Lead so'z aytilishidan biroz oldin, kalit so'z aynan aytilganda, sub-qator 0,5 s keyin chiqsin. Har 2–3 soniyada yangi blok.</div></li>
+    <li><div><b>Grafik urg'ular</b>Muammoga koral halqa, harakatga qaychi chizig'i, tushunchaga ikonka kartochka, ijobiy natijaga ✓, taqiqqa X qo'ying. Qadamlarni pill bilan belgilang.</div></li>
+    <li><div><b>Faqat 2 ta katta o'tish</b>Plan turi o'zgarganda zoom-blur yoki REC ramka. Glitch ishlatilmaydi, qolgan kesimlar oddiy cut. Nur izi har doim depth bilan: bosh alohida qatlamga kesiladi va iz uning orqasidan o'tadi.</div></li>
+    <li><div><b>Yakun</b>CTA so'zi markazda nur izi bilan, keyin obuna kartochkasi, oxirida PODO MASTER outro. Musiqani soling (ovozdan ~7 dB past) va oxirida so'ndiring. Musiqali va musiqasiz versiyalarni chiqaring.</div></li>
+    <li><div><b>Muqova</b>Kadrdan opa va chaqaloqni oling, tepa va pastni to'q yashil-qora gradient bilan qoraytiring. Tepada oq lead va koral katta sarlavha, pastda firuza «• PODOLOG MASLAHATI» pill, kalit so'zlar «·» bilan, firuza katta xulosa va PODO MASTER logotipi.</div></li>
+  </ol>
+</section>
+
+</div>
+
+<script>
+(function(){
+  /* ---------- Tuzilish chizig'i ---------- */
+  var D=93.9;
+  var shots=[[0,1.4,'Yaqin: bodik','#1b2b2e'],[1.4,25.1,'Makro: chaqaloq va oyoq (stol ustida)','#20403d'],[25.1,33.2,'O‘rta plan + REC','#2c5550'],[33.2,35,'Oyoq','#3d2a30'],[35,63.3,'O‘rta-yaqin plan: tushuntirish','#24504c'],[63.3,91,'Kengroq plan: maslahat, qadamlar, CTA','#1d4542'],[91,93.9,'Outro','#0b1716']];
+  var bar=document.getElementById('bar');
+  shots.forEach(function(s){var d=document.createElement('div');d.className='sh';d.style.width=((s[1]-s[0])/D*100)+'%';d.style.background=s[3];d.title=s[2]+' ('+s[0]+'–'+s[1]+' s)';d.textContent=s[2];bar.appendChild(d);});
+
+  /* ---------- Xronologiya ---------- */
+  var T=[
+   [0.3,1.4,"Bodik chaqalog'ingiz","BARMOQLARINI","qisyaptimi?",'t',[],'1.2'],
+   [1.5,2.4,"Bu kichkina","CHAQALOQNI","",'t',[],'2.3'],
+   [2.5,3.9,"yon tomondan","O'SIB KIRGAN","tirnoq bilan",'c',[],'3.6'],
+   [4.0,5.6,"onasi","OLIB KELDI","",'t',[],'4.8'],
+   [6.0,8.0,"Mana qarang,","OYOQCHALARI","botib yotibdi",'t',["halqa: ✕ siqilib qolgan"],'7.7'],
+   [8.5,10.9,"Kiyib yurgan bodisi","KICHKINA","bo'lib qolgan",'c',["halqa davomi"],'10.4'],
+   [11.0,12.9,"Iloji boricha bodini","OLMANG","",'c',[],'12.2'],
+   [13.0,16.2,"Olgan bo'lsangiz","UCHINI","qirqib qo'ying",'t',["qaychi chizig'i"],'15.6'],
+   [17.0,20.3,"Chunki bodi","15 KUN–1 OY","razmerda turadi",'t',[],'19.6'],
+   [21.5,25.1,"Bolangiz esa","TEZ O'SADI","chaqaloqlar tez o'sib ketadi",'t',[],'23.8'],
+   [25.1,25.6,"","",'','x',["oddiy kesim (glitch olib tashlandi)","REC ramka"],'25.8'],
+   [25.5,29.0,"Ko'rib turibsiz: bolani","KO'TARSANGIZ","",'t',["nur izi"],'27.6'],
+   [29.5,32.3,"bodi","TORTIB TURIBDI","barmoqlarini ham",'c',[],'31.6'],
+   [33.4,35.0,"Barmoqlari","ERKIN EMAS","",'c',["halqa: ✕ barmoqlar siqilgan"],'34.3'],
+   [35.0,38.3,"Chaqaloqlarda tirnoq plastinkasi","YUMSHOQ","",'t',["zoom-blur o'tish","kartochka: yumshoq plastinka"],'37.3'],
+   [38.5,40.4,"terisi esa","YUPQA","",'t',["kartochka: yupqa teri"],'39.8'],
+   [40.5,42.0,"tirnoq yon tomondan","O'SIB KIRISHI","ko'proq uchraydi",'c',["kartochka: o'sib kirish"],'41.6'],
+   [44.0,48.0,"Hozirdan","E'TIBOR","bersangiz",'t',[],'45.8'],
+   [48.0,52.4,"katta bo'lganda tirnoq muammosiga","DUCH KELMAYDI","",'t',["✓ belgi"],'51.6'],
+   [52.5,55.0,"Oyog'iga","KOVUSH","kiygizyapsizmi?",'t',["kovush ikonka"],'54.6'],
+   [55.0,58.8,"ko'pchilik","CHIROYLI","ko'rinsin deb kiygizadi",'t',[],'58.2'],
+   [59.0,60.8,"Qat'iy","E'TIBOR BERING","",'t',[],'59.8'],
+   [61.0,63.4,"Chaqaloqlarga kovush","SHART EMAS","",'c',["X chiziladi","zoom-blur o'tish"],'62.8'],
+   [63.5,65.9,"Maslahatim:","TIRNOG'INI","olganda",'t',[],'65.6'],
+   [66.0,69.3,"har","4–5 KUNDA","o'sib ketmasdan oling",'t',["1-qadam pill"],'67.8'],
+   [70.5,72.0,"kusachka bilan","OLMANG","",'c',[],'71.4'],
+   [72.0,76.8,"chaqaloqlar uchun","( MAXSUS )","qaychi bilan oling",'t',["2-qadam pill","qavslar"],'75.8'],
+   [77.5,79.6,"Maqsadga","MUVOFIQ","bo'ladi",'t',[],'79.0'],
+   [80.0,83.3,"Farzandingizda","SHUNDAY MUAMMO","bo'lsa",'c',[],'82.8'],
+   [83.5,85.2,"yoki qanday qilishni","BILMASANGIZ","",'t',[],'84.6'],
+   [85.5,87.4,"bemalol bizga","MUROJAAT","qiling",'t',["markazda, tepada","nur izi"],'86.5'],
+   [87.5,90.8,"Barcha xizmatlarimiz","CHAQALOQLAR","uchun ham bor",'t',["obuna kartochkasi"],'90.0'],
+   [91.0,93.9,"","PODO MASTER","педикюра и подологии",'b',["outro logotip"],'93.0']
+  ];
+  function fmt(s){var m=Math.floor(s/60),r=(s-m*60).toFixed(1).replace('.',',');return m+':'+(r.length<4?'0':'')+r;}
+  var tl=document.getElementById('tl'),ticks=document.getElementById('ticks');
+  T.forEach(function(r){
+    var row=document.createElement('div');row.className='row';
+    var col=r[5]==='c'?'var(--coral)':r[5]==='t'?'var(--teal)':'var(--fg)';
+    var h='<div class="tm mono">'+fmt(r[0])+' – '+fmt(r[1])+'</div>'+
+      '<img loading="lazy" src="tl/t'+r[7]+'.jpg" alt="'+(r[3]||'o‘tish')+' kadri">'+
+      '<div class="txt">'+(r[2]?'<div class="ld">'+r[2]+'</div>':'')+
+      (r[3]?'<div class="k" style="color:'+col+'">'+r[3]+'</div>':'<div class="k">O‘tish</div>')+
+      (r[4]?'<div class="sb">'+r[4]+'</div>':'')+
+      (r[6].length?'<div class="fx">'+r[6].map(function(f){return '<span>'+f+'</span>';}).join('')+'</div>':'')+'</div>';
+    row.innerHTML=h;tl.appendChild(row);
+    if(r[5]==='t'||r[5]==='c'){var i=document.createElement('i');i.style.left=(r[0]/D*100)+'%';i.style.background=col;i.title=fmt(r[0])+' '+r[3];ticks.appendChild(i);}
+  });
+
+  /* ---------- Outro harflari ---------- */
+  var ow=document.getElementById('ow');
+  ow.innerHTML=ow.textContent.split('').map(function(ch,i){return '<span style="--i:'+i+'">'+(ch===' '?'&nbsp;':ch)+'</span>';}).join('');
+
+  /* ---------- Nur izi: depth bilan ---------- */
+  var NS='http://www.w3.org/2000/svg';
+  function buildOrbit(svg){
+    var o=svg.dataset.orbit.split(',').map(Number),cx=o[0],cy=o[1],rx=o[2],ry=o[3],a=o[4]*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+    function rot(x,y){var dx=x-cx,dy=y-cy;return [cx+dx*ca-dy*sa,cy+dx*sa+dy*ca];}
+    function orb(t){return rot(cx+rx*Math.cos(t),cy+ry*Math.sin(t));}
+    function bez(p0,p1,p2,p3,t){var u=1-t;return [u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
+    var pts=[],i,t;
+    var s0=orb(Math.PI);
+    for(i=0;i<=120;i++){t=i/120;var p=bez([-6,178],[2,128],[s0[0]-12,cy+42],s0,t);pts.push([p[0],p[1],0.9*(1-t)]);}
+    var T0=Math.PI,T1=4*Math.PI;
+    for(i=1;i<=420;i++){t=T0+(T1-T0)*i/420;var q=orb(t);pts.push([q[0],q[1],Math.sin(t)]);}
+    var e0=orb(T1);
+    for(i=1;i<=110;i++){t=i/110;var r=bez(e0,[e0[0]+7,e0[1]+5],[e0[0]+18,cy-28],[110,cy-78],t);pts.push([r[0],r[1],0.9*t]);}
+    var cum=[0];for(i=1;i<pts.length;i++){cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));}
+    var back=svg.querySelector('.back'),front=svg.querySelector('.front'),pool={back:[],front:[]};
+    function line(g,key,n){var arr=pool[key];while(arr.length<=n){var l=document.createElementNS(NS,'line');l.setAttribute('stroke-linecap','round');g.appendChild(l);arr.push(l);}return arr[n];}
+    var dotF=document.createElementNS(NS,'circle'),dotB=document.createElementNS(NS,'circle');
+    dotF.setAttribute('fill','#f2ffff');dotB.setAttribute('fill','#bff7f5');front.appendChild(dotF);back.appendChild(dotB);
+    var L=cum[cum.length-1];
+    svg._draw=function(p){ // p: 0..1 (boshdan chiqib ketgunicha)
+      var sH=L*p*1.12,tail=L*.3,s0=sH-tail,nb=0,nf=0;
+      var start=0;while(start<cum.length-1&&cum[start]<s0)start++;
+      for(var j=Math.max(1,start);j<cum.length&&cum[j]<=sH;j+=2){
+        var a=pts[j-2]||pts[j-1],b=pts[j];
+        var f=Math.min(1,Math.max(0,(cum[j]-s0)/tail)),z=b[2],zn=(z+1)/2;
+        var w=(.18+1.05*f*f)*(.55+.6*zn),op=f*(.3+.7*zn);
+        var isBack=z<-.02,l=isBack?line(back,'back',nb++):line(front,'front',nf++);
+        l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);
+        l.setAttribute('stroke',isBack?'#38c4c2':'#86f8f3');l.setAttribute('stroke-width',w.toFixed(3));l.setAttribute('stroke-opacity',op.toFixed(3));l.style.display='';
+      }
+      for(var k1=nb;k1<pool.back.length;k1++)pool.back[k1].style.display='none';
+      for(var k2=nf;k2<pool.front.length;k2++)pool.front[k2].style.display='none';
+      var hi=0;while(hi<cum.length-1&&cum[hi]<sH)hi++;
+      var hp=pts[hi],show=sH>0&&sH<L,hz=(hp[2]+1)/2;
+      var d=hp[2]<-.02?dotB:dotF,o2=d===dotB?dotF:dotB;
+      d.setAttribute('cx',hp[0]);d.setAttribute('cy',hp[1]);d.setAttribute('r',(.55+.9*hz).toFixed(3));d.style.display=show?'':'none';o2.style.display='none';
+    };
+  }
+  [].forEach.call(document.querySelectorAll('svg.streak'),buildOrbit);
+
+  /* ---------- JS animatsiyalar ---------- */
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function lerp(a,b,t){return a+(b-a)*t}
+  var jsAnims={
+    cut:function(st,t){ // 0..dur ms
+      var p=Math.min(1,Math.max(0,(t-400)/650));p=1-Math.pow(1-p,2);
+      var m=st.querySelector('.cutm');m.setAttribute('stroke-dashoffset',String(-1+p));
+      // line goes 22,125 -> 56,100 ; scissors travel from start to end
+      var x=lerp(22,56,p),y=lerp(125,100,p);
+      st.querySelector('.scis').setAttribute('transform','translate('+x+' '+y+')');
+      st.querySelector('.scis').style.opacity=t<350?0:1;
+    },
+    streak:function(st,t){
+      var sv=st.querySelector('svg.streak');if(!sv||!sv._draw)return;
+      var p=Math.min(1,Math.max(0,(t-250)/2300));p=-(Math.cos(Math.PI*p)-1)/2;
+      sv._draw(p);
+    },
+    nail:function(st,t){
+      var cl=st.querySelector('.cl'),np=st.querySelector('.np'),sd=st.querySelector('.sides');
+      var stg=t<1700?0:t<3100?1:2;
+      cl.textContent=['yumshoq plastinka','yupqa teri','o‘sib kirish'][stg];
+      cl.style.color=stg===0?'var(--teal-v)':'var(--coral)';
+      np.setAttribute('stroke',stg===1?'#fc5a6a':'#00b6c4');
+      sd.setAttribute('opacity',stg===2?1:0);
+    }
+  };
+  function finalState(st){var k=st.dataset.js;if(!k)return;
+    if(k==='cut')jsAnims.cut(st,5000);
+    if(k==='streak'){var sv=st.querySelector('svg.streak');if(sv&&sv._draw)sv._draw(.5);}
+    if(k==='nail')jsAnims.nail(st,3500);
+    if(k==='canvas')jsAnims.canvas(st,0);
+    if(k==='cam3d')jsAnims.cam3d(st,800);
+    if(k==='words'){var we=st.querySelector('.wbw');we._i=-1;we.textContent='MUROJAAT';we.className='wbw key';}
+    if(k==='type')jsAnims.type(st,99999);
+    if(k==='disperse')jsAnims.disperse(st,700);
+  }
+
+  /* ---------- Kesimsiz uslub animatsiyalari ---------- */
+  function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;}
+  var CAMS={main:[[0,2000,0,0,0,0,1,1.08],[2000,2500,0,0,100,0,1.08,1],[2500,4700,100,0,100,0,1,1.06],[4700,5200,100,0,100,177.78,1.06,1],[5200,7700,100,177.78,100,177.78,1,1.06],[7700,8200,100,177.78,200,177.78,1.06,1],[8200,10500,200,177.78,200,177.78,1,1.06],[10500,11000,200,177.78,300,177.78,1.06,1],[11000,13500,300,177.78,300,177.78,1,1.06]]};
+  jsAnims.canvas=function(st,t){
+    var CAM=CAMS[st.dataset.cam||'main'];
+    var w=st.clientWidth,h=st.clientHeight,u=w/100,world=st.querySelector('.world');
+    var seg=CAM[CAM.length-1];for(var i=0;i<CAM.length;i++){if(t<CAM[i][1]){seg=CAM[i];break;}}
+    var k=Math.min(1,Math.max(0,(t-seg[0])/(seg[1]-seg[0]))),moving=seg[2]!==seg[4]||seg[3]!==seg[5];
+    var e=moving?ease(k):k,x=(seg[2]+(seg[4]-seg[2])*e)*u,y=(seg[3]+(seg[5]-seg[3])*e)*u,s=seg[6]+(seg[7]-seg[6])*e;
+    if(moving)s*=1-.06*Math.sin(Math.PI*k);
+    world.style.transform='translate('+(w/2)+'px,'+(h/2)+'px) scale('+s+') translate('+(-w/2-x)+'px,'+(-h/2-y)+'px)';
+    var v=moving?Math.sin(Math.PI*k):0;world.style.filter=v>.05?'blur('+(v*.9*u).toFixed(2)+'px)':'none';
+    var idx=-1;for(var j=0;j<CAM.length;j++){var m=CAM[j][2]!==CAM[j][4]||CAM[j][3]!==CAM[j][5];if(!m&&t>=CAM[j][0]-230)idx++;}
+    var play=st.classList.contains('play');
+    [].forEach.call(st.querySelectorAll('.panel'),function(p,j){p.classList.toggle('on',j===idx||!play);});
+  };
+  [].forEach.call(document.querySelectorAll('.decor'),function(d){
+    var big=d.parentElement.classList.contains('world'),n=big?90:26,h='';
+    for(var i=0;i<n;i++){var r=Math.random(),plus=r<.55,sz=(plus?2.2:1.2)+Math.random()*(plus?2.5:1.6);
+      h+='<i style="left:'+(Math.random()*100).toFixed(2)+'%;top:'+(Math.random()*100).toFixed(2)+'%;font-size:'+sz.toFixed(2)+'cqw;color:'+(Math.random()<.75?'#00c0c0':'#eaf6f4')+';opacity:'+(.12+Math.random()*.25).toFixed(2)+'">'+(plus?'+':'\u25CF')+'</i>';}
+    d.innerHTML=h;});
+  [].forEach.call(document.querySelectorAll('.scr-css'),function(el){el.innerHTML=el.dataset.text.split('').map(function(ch){return '<span style="--r:'+(.35+Math.random()*.6).toFixed(2)+'s">'+(ch===' '?'&nbsp;':ch)+'</span>';}).join('');});
+  [].forEach.call(document.querySelectorAll('.tw-css,.stag'),function(el){el.innerHTML=el.dataset.text.split('').map(function(ch,i){return '<span style="--i:'+i+'">'+(ch===' '?'&nbsp;':ch)+'</span>';}).join('');});
+  [].forEach.call(document.querySelectorAll('.ws-css'),function(el){el.innerHTML=el.dataset.text.split(' ').map(function(wd,i){return '<span style="--i:'+i+'">'+wd+'</span>';}).join(' ');});
+  jsAnims.scramble=function(){};
+  [].forEach.call(document.querySelectorAll('.scr'),function(el){
+    var tx=el.dataset.text;el.innerHTML=tx.split('').map(function(ch){return '<span style="--r:'+(.45+Math.random()*.55).toFixed(2)+'s">'+(ch===' '?'&nbsp;':ch)+'</span>';}).join('');
+  });
+  [].forEach.call(document.querySelectorAll('.tw'),function(el){el.innerHTML=el.dataset.text.split('').map(function(ch){return '<span>'+ch+'</span>';}).join('');});
+  [].forEach.call(document.querySelectorAll('.ww'),function(el){el.innerHTML=el.dataset.text.split(' ').map(function(wd){return '<span>'+wd+'</span>';}).join(' ');});
+  jsAnims.type=function(st,t){
+    var cs=st.querySelectorAll('.tw span'),ws=st.querySelectorAll('.ww span'),n=Math.floor((t-300)/45),m=Math.floor((t-300-cs.length*45-250)/180)+1;
+    for(var i=0;i<cs.length;i++)cs[i].style.opacity=i<n?1:0;
+    for(var j=0;j<ws.length;j++)ws[j].style.opacity=j<m?1:0;
+  };
+  var SHOE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="320" height="200"><path d="M6 30 C6 18 14 10 26 10 L40 12 C48 14 56 20 58 28 L58 31 Z" fill="#222c2f"/><path d="M12 18 C20 14 30 15 38 17" stroke="#3a4a4e" stroke-width="2" fill="none"/><path d="M4 30 H60 C60 34 56 36 50 36 H10 C6 36 4 34 4 30 Z" fill="#1fc8c4"/><path d="M8 34 H56" stroke="#fff" stroke-width="1.4"/></svg>';
+  var shoeImg=new Image(),parts=null;
+  shoeImg.onload=function(){
+    var c=document.createElement('canvas');c.width=320;c.height=200;var x=c.getContext('2d');x.drawImage(shoeImg,0,0);
+    var d=x.getImageData(0,0,320,200).data;parts=[];
+    for(var yy=0;yy<200;yy+=3)for(var xx=0;xx<320;xx+=3){var o=(yy*320+xx)*4;if(d[o+3]>120)parts.push({x:xx/320,y:yy/200,c:'rgb('+d[o]+','+d[o+1]+','+d[o+2]+')',r1:Math.random(),r2:Math.random(),r3:Math.random()});}
+  };
+  shoeImg.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SHOE);
+  jsAnims.disperse=function(st,t){
+    var cv=st.querySelector('.pcv'),dpr=Math.min(2,window.devicePixelRatio||1),w=st.clientWidth,h=st.clientHeight;
+    if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+    var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    var bw=w*.6,bh=bw*.625,bx=w*.2,by=h*.2;
+    var pop=Math.min(1,Math.max(0,(t-150)/350)),sc=pop<1?(pop<.7?pop/.7*1.1:1.1-(pop-.7)/.3*.1):1;
+    if(t<1000||!parts){ if(pop<=0)return;
+      g.save();g.globalAlpha=Math.min(1,pop*1.5);g.translate(bx+bw/2,by+bh/2);g.scale(sc,sc);g.shadowColor='rgba(0,200,200,.5)';g.shadowBlur=w*.03;g.drawImage(shoeImg,-bw/2,-bh/2,bw,bh);g.restore();return;}
+    var cell=bw/320*3.2,L=(t-1000)/1000;
+    for(var i=0;i<parts.length;i++){var p=parts[i],dl=(1-p.x)*.55+p.r1*.12,l=L-dl,px=bx+p.x*bw,py=by+p.y*bh,a=1;
+      if(l>0){px+=l*l*(.25+p.r2*.35)*w;py-=l*(.04+p.r3*.12)*w-Math.sin(l*6+p.r1*6)*w*.01;a=Math.max(0,1-l/0.9);}
+      if(a<=0)continue;g.globalAlpha=a;g.fillStyle=p.c;var sz=l>0?cell*(1-l*.4):cell;g.fillRect(px,py,sz,sz);}
+    g.globalAlpha=1;
+  };
+
+
+  /* ---------- absalix: 3D kamera va so'zma-so'z ---------- */
+  var CAM3D=[[0,0,0,-34,0],[770,0,0,0,0],[1730,20,9,6,11],[2430,-21,-3,6,-11],[2930,0,0,-30,0],[3400,0,0,-30,0]];
+  jsAnims.cam3d=function(st,t){
+    var cam=st.querySelector('.cam');var a=CAM3D[0],b=CAM3D[CAM3D.length-1];
+    for(var i=0;i<CAM3D.length-1;i++){if(t>=CAM3D[i][0]&&t<CAM3D[i+1][0]){a=CAM3D[i];b=CAM3D[i+1];break;}}
+    if(t>=CAM3D[CAM3D.length-1][0]){a=b;}
+    var k=a===b?1:ease((t-a[0])/(b[0]-a[0]));function L(j){return a[j]+(b[j]-a[j])*k;}
+    cam.style.transform='translate3d('+L(1)+'cqw,'+L(2)+'cqw,'+L(3)+'cqw) rotateY('+L(4)+'deg)';
+    var v=a===b?0:Math.sin(Math.PI*((t-a[0])/(b[0]-a[0])));cam.style.filter=v>.2?'blur('+(v*.25).toFixed(2)+'cqw)':'none';
+  };
+  [].forEach.call(document.querySelectorAll('.ovs'),function(el){el.innerHTML=el.dataset.text.split('').map(function(ch,i){return '<span style="--i:'+i+'">'+(ch===' '?'&nbsp;':ch)+'</span>';}).join('');});
+  jsAnims.words=function(st,t){
+    var el=st.querySelector('.wbw'),ws=el.dataset.words.split('|'),ts=el.dataset.times.split('|').map(Number),idx=-1;
+    for(var i=0;i<ts.length;i++)if(t>=ts[i]+200)idx=i;
+    if(idx<0){if(el.textContent){el.textContent='';el.className='wbw';}el._i=-1;return;}
+    if(el._i!==idx){el._i=idx;el.textContent=ws[idx];el.className='wbw'+(ws[idx]===ws[idx].toUpperCase()&&ws[idx].length>3?' key':'');void el.offsetWidth;el.classList.add('pop');}
+  };
+  var stages=[].slice.call(document.querySelectorAll('.stage'));
+  stages.forEach(function(st){
+    var dur=+st.dataset.dur||3000,start=0,visible=false,raf=0;
+    function restart(){st.classList.remove('play');void st.offsetWidth;st.classList.add('play');start=performance.now();}
+    function tick(now){
+      if(!visible){raf=0;return;}
+      var t=now-start;
+      if(t>dur+700){restart();t=0;}
+      if(st.dataset.js)jsAnims[st.dataset.js](st,t);
+      raf=requestAnimationFrame(tick);
+    }
+    if(reduce){st.classList.remove('play');finalState(st);return;}
+    st.classList.remove('play');finalState(st);
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      visible=e.isIntersecting;
+      if(visible&&!raf){restart();raf=requestAnimationFrame(tick);}
+      if(!visible){st.classList.remove('play');finalState(st);}
+    });},{threshold:.35});
+    io.observe(st);
+    var btn=st.parentElement.querySelector('.replay');
+    if(btn)btn.addEventListener('click',function(){restart();if(!raf&&visible)raf=requestAnimationFrame(tick);});
+  });
+})();
+</script>
