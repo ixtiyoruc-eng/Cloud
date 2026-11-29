@@ -317,10 +317,18 @@ export const Reel: React.FC = () => {
       {/* ===== Ovoz: videoning o'z ovozi (musiqa bilan) — o'zgarishsiz ===== */}
       <Audio src={staticFile('main.mp4')} volume={1} />
       {/* Hook (retsept vaqtlari; zoom-in va kesimga bog'langanlari +2,05 s suriladi) */}
-      <S at={0} file="whoosh_in" from={0.6} vol={0.8} />
-      <S at={0.22} file="click" vol={0.9} />
+      {/* Hook PRO: har bir so'z kirishi nutq bilan sinxron (SPEECH, HookPro.tsx) */}
+      <S at={0} file="whoosh_in" from={0.6} vol={0.6} />
+      <S at={0.1} file="popup" vol={0.35} len={0.6} />
+      <S at={0.63} file="soft_whoosh" vol={0.7} len={0.9} />
+      <S at={1.16} file="whoosh_in" from={0.45} vol={0.6} len={0.8} />
+      <S at={1.63} file="click" vol={0.9} />
+      <S at={1.72} file="pops" from={0.28} vol={0.8} len={0.14} />
+      <S at={2.06} file="whoosh_out" from={0.9} vol={0.55} len={0.7} />
+      <S at={2.18 - 0.45} file="deep_hit" vol={0.75} len={1.3} />
+      <S at={2.6} file="pops" from={0.47} vol={0.8} len={0.15} />
+      <S at={2.65} file="marker" from={0.8} vol={0.5} len={0.45} />
       <S at={IN_START - 0.3} file="riser" vol={0.7} />
-      <S at={IN_START} file="whoosh_out" from={0.9} vol={0.55} />
       <S at={CUT1 / FPS} file="thump" vol={0.9} />
       <S at={CUT1 / FPS} file="shimmer" from={1.6} vol={0.3} />
       {/* Matn va kartochkalar */}
