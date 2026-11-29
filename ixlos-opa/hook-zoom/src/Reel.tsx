@@ -196,8 +196,9 @@ const HookWords: React.FC<{lens: number}> = ({lens}) => {
 };
 
 // Asosiy video (1620×2880 proksi) — kadr segmenti ichida, segment boshidan davom etadi
-const Vid: React.FC<{from: number}> = ({from}) => (
-  <OffthreadVideo src={staticFile('main.mp4')} startFrom={from} muted style={{width: VW, height: VH}} />
+// main1080.mp4 — 1080×1920 proksi; mainB.mp4 — yaqin plan uchun 1620×2880, manbaning 3,2 s idan boshlanadi
+const Vid: React.FC<{from: number; hi?: boolean}> = ({from, hi}) => (
+  <OffthreadVideo src={staticFile(hi ? 'mainB.mp4' : 'main1080.mp4')} startFrom={hi ? from - Math.round(3.2 * FPS) : from} muted style={{width: VW, height: VH}} />
 );
 // Oddiy segment: yuz atrofida sekin push-in (+3%)
 const Plain: React.FC<{from: number; len: number; cx?: number; cy?: number; push?: number}> = ({from, len, cx = HEAD.x, cy = HEAD.y, push = 0.03}) => {
@@ -263,7 +264,7 @@ export const Reel: React.FC = () => {
       {/* ===== 2. B yaqin plan 3,30 – 6,625 ===== */}
       <Sequence from={CUT1} durationInFrames={CUT2 - CUT1}>
         <CameraMotionBlur shutterAngle={180} samples={8}>
-          <AbsoluteFill style={{transform: bT, transformOrigin: '0 0'}}><Vid from={CUT1} /></AbsoluteFill>
+          <AbsoluteFill style={{transform: bT, transformOrigin: '0 0'}}><Vid from={CUT1} hi /></AbsoluteFill>
         </CameraMotionBlur>
         <LightStreak />
         <AbsoluteFill style={{background: TEAL, opacity: flash, mixBlendMode: 'screen'}} />

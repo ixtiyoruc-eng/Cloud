@@ -21,7 +21,7 @@ if (mode === 'stills') {
     await renderStill({composition, serveUrl, frame: fr, output: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}_${fr}.png`), browserExecutable, scale: 0.5});
   }
 } else {
-  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: Number(process.env.CONC || 2), timeoutInMilliseconds: 120000,
+  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: Number(process.env.CONC || 2), timeoutInMilliseconds: 120000, offthreadVideoCacheSizeInBytes: 1500 * 1024 * 1024,
     onProgress: ({renderedFrames}) => { if (renderedFrames % 50 === 0) console.log('kadr', renderedFrames); }});
 }
 console.log('done');
