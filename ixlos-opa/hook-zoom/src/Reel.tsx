@@ -196,9 +196,10 @@ const HookWords: React.FC<{lens: number}> = ({lens}) => {
 };
 
 // Asosiy video (1620×2880 proksi) — kadr segmenti ichida, segment boshidan davom etadi
-// main1080.mp4 — 1080×1920 proksi; mainB.mp4 — yaqin plan uchun 1620×2880, manbaning 3,2 s idan boshlanadi
+// Manba 24 fps -> 30 fps ga harakat interpolatsiyasi (minterpolate mci) bilan o'tkazilgan, aks holda har 4-kadr takrorlanib «tutiladi».
+// main30.mp4 — 1080×1920 (butun video); mainHi.mp4 — 1620×2880, 0–6,9 s (hook A va B: 132–174% zoomda ham tiniq)
 const Vid: React.FC<{from: number; hi?: boolean}> = ({from, hi}) => (
-  <OffthreadVideo src={staticFile(hi ? 'mainB.mp4' : 'main1080.mp4')} startFrom={hi ? from - Math.round(3.2 * FPS) : from} muted style={{width: VW, height: VH}} />
+  <OffthreadVideo src={staticFile(hi ? 'mainHi.mp4' : 'main30.mp4')} startFrom={from} muted style={{width: VW, height: VH}} />
 );
 // Oddiy segment: yuz atrofida sekin push-in (+3%)
 const Plain: React.FC<{from: number; len: number; cx?: number; cy?: number; push?: number}> = ({from, len, cx = HEAD.x, cy = HEAD.y, push = 0.03}) => {
@@ -252,7 +253,7 @@ export const Reel: React.FC = () => {
           <AbsoluteFill style={{perspective: P, perspectiveOrigin: `${HEAD.x}px ${HEAD.y}px`, overflow: 'hidden'}}>
             <AbsoluteFill style={{transformStyle: 'preserve-3d', transformOrigin: `${HEAD.x}px ${HEAD.y}px`,
               transform: `translateZ(${camZ}px) rotateY(${camRy}deg)`}}>
-              <AbsoluteFill style={{filter: 'brightness(.82) contrast(1.06)'}}><Vid from={0} /></AbsoluteFill>
+              <AbsoluteFill><Vid from={0} hi /></AbsoluteFill>
               <HookWords lens={lens} />
               <div style={{position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `translateZ(150px) scale(${(P - 150) / P})`, transformOrigin: `${HEAD.x}px ${HEAD.y}px`}}>
                 <Sticker />
