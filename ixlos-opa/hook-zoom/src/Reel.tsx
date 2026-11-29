@@ -255,9 +255,8 @@ export const Reel: React.FC = () => {
 
       {/* ===== 2. B yaqin plan 3,30 – 6,625 ===== */}
       <Sequence from={CUT1} durationInFrames={CUT2 - CUT1}>
-        <CameraMotionBlur shutterAngle={180} samples={8}>
-          <AbsoluteFill style={{transform: bT, transformOrigin: '0 0'}}><Vid from={CUT1} hi /></AbsoluteFill>
-        </CameraMotionBlur>
+        {/* B: kamera harakati kichik — motion blur yo'q (kesim chegarasida compositor ishdan chiqardi) */}
+        <AbsoluteFill style={{transform: bT, transformOrigin: '0 0'}}><Vid from={CUT1} hi /></AbsoluteFill>
         {/* kesimdagi nur izi va chaqnash — referensdagidek sariq-yashil */}
         <AbsoluteFill style={{filter: 'hue-rotate(-100deg) saturate(1.4) brightness(1.1)'}}><LightStreak /></AbsoluteFill>
         <AbsoluteFill style={{background: LIME, opacity: flash, mixBlendMode: 'screen'}} />
