@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Ishlatish: node render.mjs video        -> out/hook.mp4   (COMP=Reel node render.mjs video -> out/reel.mp4)
+//            node render.mjs audio      -> out/<comp>.wav (faqat ovoz)
 //            node render.mjs stills 6,16,30 -> out/still_N.png (tekshirish uchun)
 const root = path.dirname(new URL(import.meta.url).pathname);
 // Bulut muhitidagi tayyor Chromium; topilmasa Remotion o'zi yuklab oladi
@@ -20,6 +21,8 @@ if (mode === 'stills') {
   for (const fr of (process.argv[3] || '0,6,16,23,30,35,40,60').split(',').map(Number)) {
     await renderStill({composition, serveUrl, frame: fr, output: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}_${fr}.png`), browserExecutable, scale: 0.5});
   }
+} else if (mode === 'audio') {
+  await renderMedia({composition, serveUrl, codec: 'wav', outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.wav`), browserExecutable});
 } else {
   await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: Number(process.env.CONC || 2), timeoutInMilliseconds: 120000, offthreadVideoCacheSizeInBytes: 1500 * 1024 * 1024,
     onProgress: ({renderedFrames}) => { if (renderedFrames % 50 === 0) console.log('kadr', renderedFrames); }});

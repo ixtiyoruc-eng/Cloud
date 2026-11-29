@@ -207,9 +207,11 @@ const Plain: React.FC<{from: number; len: number; cx?: number; cy?: number; push
   return <AbsoluteFill style={{transform: `scale(${s})`, transformOrigin: `${cx}px ${cy}px`}}><Vid from={from} /></AbsoluteFill>;
 };
 
+// SFX umumiy darajasi: asl video −24 LUFS, effektlar nutqdan ~8 dB past turishi uchun (o'lchangan)
+const SFX_GAIN = 0.3;
 const S: React.FC<{at: number; file: string; vol?: number; from?: number; len?: number}> = ({at, file, vol = 0.7, from = 0, len}) => (
   <Sequence from={Math.max(0, Math.round(at * FPS))} durationInFrames={len ? Math.round(len * FPS) : undefined}>
-    <Audio src={staticFile(`sfx/${file}.mp3`)} startFrom={Math.round(from * FPS)} volume={vol} />
+    <Audio src={staticFile(`sfx/${file}.mp3`)} startFrom={Math.round(from * FPS)} volume={vol * SFX_GAIN} />
   </Sequence>
 );
 
@@ -234,9 +236,10 @@ export const Reel: React.FC = () => {
   const lens = rA < 19.5 ? 0 : interpolate(rA, [22, 30], [0, 1], {...clamp, easing: eIn});
   // --- B (yaqin plan) — referens jadvallari
   const rb = ((f - CUT1) / FPS) * 25;
-  const bScale = 1.5 * table(B_REL, rb) / 0.864;
+  // Referens B: yuz kengligi ≈392 px, markazi y≈735 (o'lchangan). Bizning yuz manbada ≈270 px → asos 1.2×
+  const bScale = 1.2 * table(B_REL, rb) / 0.864;
   const bx = 520, by = 660; // 3,4–5,5 s da yuz markazi (544,641)…(495,650)
-  const bT = `translate(${bx * (1 - bScale) + table(B_DX, rb) * 1.5}px, ${by * (1 - bScale) + table(B_DY, rb) * 1.5}px) scale(${bScale})`;
+  const bT = `translate(${bx * (1 - bScale) + table(B_DX, rb) * 1.5}px, ${by * (1 - bScale) + 85 + table(B_DY, rb) * 1.5}px) scale(${bScale})`;
   const flash = interpolate(f, [CUT1, CUT1 + 4], [0.45, 0], clamp);
   // --- 22,5 s zoom-blur o'tishi
   const zb = interpolate(f, [CUT6, CUT6 + 8], [1, 0], {...clamp, easing: eOut});
