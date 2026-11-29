@@ -24,7 +24,7 @@ if (mode === 'stills') {
 } else if (mode === 'audio') {
   await renderMedia({composition, serveUrl, codec: 'wav', outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.wav`), browserExecutable});
 } else {
-  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: Number(process.env.CONC || 2), timeoutInMilliseconds: 120000, offthreadVideoCacheSizeInBytes: 1500 * 1024 * 1024,
+  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: Number(process.env.CONC || 2), ...(process.env.FRAMES ? {frameRange: process.env.FRAMES.split('-').map(Number)} : {}), timeoutInMilliseconds: 120000, offthreadVideoCacheSizeInBytes: Number(process.env.CACHE_MB || 600) * 1024 * 1024,
     onProgress: ({renderedFrames}) => { if (renderedFrames % 50 === 0) console.log('kadr', renderedFrames); }});
 }
 console.log('done');

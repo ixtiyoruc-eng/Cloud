@@ -6,6 +6,7 @@ import {
   useCurrentFrame, staticFile, delayRender, continueRender,
 } from 'remotion';
 import {CameraMotionBlur} from '@remotion/motion-blur';
+import {HookPro, HiBg, HiPerson, LIME} from './HookPro';
 import {
   TEAL, FONT, A_SCALE, B_REL, B_DX, B_DY, table, eOut, eIn, clamp, tf, textStyle, P, camZof,
   Arc, Sticker, Grid, Squares, LightStreak,
@@ -247,22 +248,9 @@ export const Reel: React.FC = () => {
 
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      {/* ===== 1. HOOK ZOOM (A) 0 – 3,30 s ===== */}
+      {/* ===== 1. HOOK ZOOM PRO (A) 0 – 3,30 s: 3D tipografiya odam atrofida (HookPro.tsx) ===== */}
       <Sequence durationInFrames={CUT1}>
-        <CameraMotionBlur shutterAngle={220} samples={14}>
-          <AbsoluteFill style={{perspective: P, perspectiveOrigin: `${HEAD.x}px ${HEAD.y}px`, overflow: 'hidden'}}>
-            <AbsoluteFill style={{transformStyle: 'preserve-3d', transformOrigin: `${HEAD.x}px ${HEAD.y}px`,
-              transform: `translateZ(${camZ}px) rotateY(${camRy}deg)`}}>
-              <AbsoluteFill><Vid from={0} hi /></AbsoluteFill>
-              <HookWords lens={lens} />
-              <div style={{position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `translateZ(150px) scale(${(P - 150) / P})`, transformOrigin: `${HEAD.x}px ${HEAD.y}px`}}>
-                <Sticker />
-              </div>
-            </AbsoluteFill>
-          </AbsoluteFill>
-        </CameraMotionBlur>
-        <Grid />
-        <Squares />
+        <HookPro head={HEAD} cut={CUT1} bg={<HiBg />} person={<HiPerson />} />
       </Sequence>
 
       {/* ===== 2. B yaqin plan 3,30 – 6,625 ===== */}
@@ -270,8 +258,9 @@ export const Reel: React.FC = () => {
         <CameraMotionBlur shutterAngle={180} samples={8}>
           <AbsoluteFill style={{transform: bT, transformOrigin: '0 0'}}><Vid from={CUT1} hi /></AbsoluteFill>
         </CameraMotionBlur>
-        <LightStreak />
-        <AbsoluteFill style={{background: TEAL, opacity: flash, mixBlendMode: 'screen'}} />
+        {/* kesimdagi nur izi va chaqnash — referensdagidek sariq-yashil */}
+        <AbsoluteFill style={{filter: 'hue-rotate(-100deg) saturate(1.4) brightness(1.1)'}}><LightStreak /></AbsoluteFill>
+        <AbsoluteFill style={{background: LIME, opacity: flash, mixBlendMode: 'screen'}} />
       </Sequence>
 
       {/* ===== 3–7. Oddiy kadrlar ===== */}
@@ -292,8 +281,6 @@ export const Reel: React.FC = () => {
       </Sequence>
 
       {/* ===== Matn, rasmlar, ikonkalar (ekran sathida) ===== */}
-      {/* B: «…qachondan beri parvarish qilmadingizlar?» — yaqin planda iyak ≈ y 955, matn 1060 dan pastda */}
-      <Block y={1080} lead={['qachondan beri', 4.95]} kw={['parvarish', 5.5]} color={TEAL} sub={['qilmadingiz?', 6.2]} out={6.62} />
 
       {/* Tovon: «Tovoningiz yorilib, achishib turibdimi?» */}
       <Block lead={['tovoningiz', 7.0]} kw={['yorilganmi?', 7.34]} color={CORAL} sub={['sabab — quruqlik', 9.5]} out={10.85} />
