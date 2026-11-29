@@ -224,6 +224,7 @@ export const Reel: React.FC = () => {
   useEffect(() => {
     const faces = [
       new FontFace(FONT, `url(${staticFile('figtree900.woff2')})`, {weight: '900'}),
+      new FontFace('HookJakarta', `url(${staticFile('jakarta800.woff2')})`, {weight: '800'}),
       new FontFace(UI, `url(${staticFile('intertight600.woff2')})`, {weight: '600'}),
       new FontFace(UI, `url(${staticFile('intertight700.woff2')})`, {weight: '700'}),
       new FontFace(UI, `url(${staticFile('intertight900.woff2')})`, {weight: '900'}),

@@ -7,7 +7,7 @@
 // Kirish usullari referensdan: 1) aylanib tushadi, harflar ochiladi; 2) o'ng-pastdan kattadan kichrayadi; 3) chapdan sirpanadi, «!» sakraydi.
 // Foydalanuvchi talabi: sekin zoom-out, so'zlar nutq bilan, yumshoq (silliq) blur. Ortiqcha element yo'q.
 import React from 'react';
-import {AbsoluteFill, interpolate, useCurrentFrame, Easing, random} from 'remotion';
+import {AbsoluteFill, interpolate, useCurrentFrame, Easing, random, spring} from 'remotion';
 import {CameraMotionBlur} from '@remotion/motion-blur';
 import {FONT, A_SCALE, table, clamp, P, camZof, Arc} from './Hook';
 
@@ -33,10 +33,31 @@ const depth = (color: string, n: number) => {
   const side = color === '#fff' ? ['#D9DEDE', '#B9C0C0', '#9AA2A2', '#7F8787', '#6A7171', '#5A6060'] : ['#B6D433', '#9DB82B', '#859C24', '#6F831E', '#5E6F19', '#4F5D15'];
   return side.slice(0, n).map((c, i) => `${(i + 1) * 0.9}px ${(i + 1) * 1.3}px 0 ${c}`).join(', ');
 };
+// Shrift: referensga eng yaqin — Plus Jakarta Sans 800 (ikki qavatli «a», keng dumaloq «o»), shrift taqqoslash bilan tanlangan
+export const JAK = 'HookJakarta';
 const text = (size: number, color: string): React.CSSProperties => ({
-  fontFamily: FONT, fontWeight: 900, fontSize: size, lineHeight: 1, color, whiteSpace: 'nowrap', letterSpacing: '-0.03em',
-  textShadow: `${depth(color, Math.round(size / 30))}, 0 12px 26px rgba(0,0,0,.45)`,
+  fontFamily: JAK, fontWeight: 800, fontSize: size, lineHeight: 1, color, whiteSpace: 'nowrap', letterSpacing: '-0.01em',
+  textShadow: color === '#fff' ? `${depth(color, Math.round(size / 26))}, 0 12px 26px rgba(0,0,0,.45)` : '0 3px 0 rgba(90,110,20,.55), 0 12px 26px rgba(0,0,0,.4)',
 });
+
+// Har bir harf alohida: referensdagidek o'zicha qiyshaygan va sakragan (o −12°, l +8° ...), yoy bo'ylab (o'rtasi baland, chetlari past),
+// kirishda tartib bilan «pop» qiladi; jitter kirishda kuchliroq, joyiga tushganda tinchlanadi.
+const Letters: React.FC<{txt: string; size: number; sag: number; jit: number; seed: string; pop?: number}> = ({txt, size, sag, jit, seed, pop = 1}) => {
+  const n = txt.length;
+  const half = (n - 1) / 2 || 1;
+  return (<>{txt.split('').map((ch, i) => {
+    const u = (i - (n - 1) / 2) / half;
+    const r = (random(`${seed}r${i}`) - 0.5) * 2;      // −1..1
+    const yj = (random(`${seed}y${i}`) - 0.5) * 2;
+    const sj = random(`${seed}s${i}`);
+    const slope = (2 * sag * u) / (half * size * 0.6); // yoy urinmasining qiyaligi
+    const ang = Math.atan(slope) * 180 / Math.PI * 0.55 + r * 8 * jit;
+    const lp = Math.max(0, Math.min(1, pop * (n + 2) - i)); // tartib bilan chiqish
+    const sc = (0.94 + sj * 0.12) * (lp < 1 ? Easing.bezier(0.3, 1.6, 0.5, 1)(lp) : 1);
+    return <span key={i} style={{display: 'inline-block', whiteSpace: 'pre', transformOrigin: '50% 80%', opacity: lp > 0 ? 1 : 0,
+      transform: `translateY(${-sag * (1 - u * u) + yj * size * 0.06 * jit}px) rotate(${ang}deg) scale(${sc})`}}>{ch}</span>;
+  })}</>);
+};
 
 // 3D fazodagi so'z: markazi (x, y), z — chuqurlik (parallaks)
 const W: React.FC<{head: {x: number; y: number}; x: number; y: number; z: number; tr: string; blur: number; op: number; children: React.ReactNode}> =
@@ -105,10 +126,12 @@ export const HookRef: React.FC<{head: {x: number; y: number}; cut: number; bg: R
     const p1 = interpolate(t, [w1 - 0.1, w1 + 0.4], [0, 1], {...clamp, easing: ease});
     const shown = Math.ceil(interpolate(t, [w1 - 0.08, w1 + 0.3], [1, a.length], clamp));
     // 2) o'rta so'z: o'ng-pastdan 2,4× katta va xira holda kichrayib joyiga tushadi (0,45 s)
-    const p2 = interpolate(t, [w2 - 0.1, w2 + 0.35], [0, 1], {...clamp, easing: ease});
+    const p2 = spring({frame: f - Math.round((w2 - 0.12) * FPS), fps: FPS, config: {damping: 13, stiffness: 120, mass: 0.9}});
+    const q2 = interpolate(t, [w2 - 0.12, w2 + 0.3], [0, 1], {...clamp, easing: ease});
     // 3) katta so'z: chapdan sirpanib kiradi (0,5 s); belgi alohida sakraydi
-    const p3 = interpolate(t, [w3 - 0.12, w3 + 0.38], [0, 1], {...clamp, easing: ease});
-    const pm = interpolate(t, [HOOK_T.mark, HOOK_T.mark + 0.08, HOOK_T.mark + 0.22], [0, 1.35, 1], clamp);
+    const p3 = spring({frame: f - Math.round((w3 - 0.14) * FPS), fps: FPS, config: {damping: 14, stiffness: 110, mass: 0.9}});
+    const q3 = interpolate(t, [w3 - 0.14, w3 + 0.3], [0, 1], {...clamp, easing: ease});
+    const pm = spring({frame: f - Math.round(HOOK_T.mark * FPS), fps: FPS, config: {damping: 8, stiffness: 200}});
     const ps = interpolate(t, [HOOK_T.sticker, HOOK_T.sticker + 0.12, HOOK_T.sticker + 0.26], [0, 1.18, 1], clamp);
 
     return (
@@ -118,22 +141,26 @@ export const HookRef: React.FC<{head: {x: number; y: number}; cut: number; bg: R
             <AbsoluteFill style={{transformStyle: 'preserve-3d', transformOrigin: `${head.x}px ${head.y}px`,
               transform: `translateZ(${camZ}px) rotateY(${camRy}deg)`}}>
               <AbsoluteFill>{bg}</AbsoluteFill>
-              <W head={head} x={560 + dx} y={935 + (1 - p1) * -380} z={120} op={t >= w1 - 0.1 ? 1 : 0}
-                tr={`rotate(${14 - (1 - p1) * 74}deg)`} blur={(1 - p1) * 10}>
-                <div style={text(96, '#fff')}><Arc text={a} c={0.22 + lens * 0.25} size={96} shown={shown} /></div>
+              {/* 1) kichik oq so'z — ref «Shogirt»: markaz (562, 908), +15°, perspektivada (o'ngi uzoqroq) */}
+              <W head={head} x={545 + dx} y={915 + (1 - p1) * -380} z={120} op={t >= w1 - 0.1 ? 1 : 0}
+                tr={`rotate(${15 - (1 - p1) * 75}deg) rotateY(${-16 - (1 - p1) * 30}deg) rotateX(8deg)`} blur={(1 - p1) * 10}>
+                <div style={text(80, '#fff')}><Letters txt={a} size={80} sag={6 + lens * 30} jit={0.7 + (1 - p1) * 1.2} seed="w1" pop={p1 * 1.15} /></div>
               </W>
-              <W head={head} x={385 + dx + (1 - p2) * 560} y={1110 + (1 - p2) * 420} z={200} op={t >= w2 - 0.1 ? Math.min(1, p2 * 2.5) : 0}
-                tr={`rotate(${-4 + (1 - p2) * 26}deg) scale(${1 + (1 - p2) * 1.4})`} blur={(1 - p2) * 14}>
-                <div style={text(185, '#fff')}><Arc text={b} c={0.1 + lens * 0.3} size={185} /></div>
+              {/* 2) o'rta oq so'z — ref «qilib»: markaz (412, 1095), harflar chapdan o'ngga kattalashadi (rotateY), o'ng-pastdan kattadan kichrayib keladi */}
+              <W head={head} x={385 + dx + (1 - p2) * 560} y={1105 + (1 - p2) * 420} z={200} op={t >= w2 - 0.1 ? Math.min(1, q2 * 2.5) : 0}
+                tr={`rotate(${-3 + (1 - p2) * 26}deg) rotateY(${20}deg) scale(${1 + (1 - p2) * 1.4})`} blur={Math.max(0, 1 - q2) * 14}>
+                <div style={text(160, '#fff')}><Letters txt={b} size={160} sag={4 + lens * 40} jit={1 + Math.abs(1 - p2) * 1.5} seed="w2" /></div>
               </W>
-              <W head={head} x={550 + dx - (1 - p3) * 1200} y={1310} z={300} op={t >= w3 - 0.12 ? Math.min(1, p3 * 2.5) : 0}
-                tr={`rotate(-4deg)`} blur={(1 - p3) * 12}>
-                <div style={text(190, LIME)}>
-                  <Arc text={c} c={0.36 + (1 - p3) * 0.25 + lens * 0.45} size={190} />
-                  <span style={{display: 'inline-block', transform: `translateY(14px) rotate(18deg) scale(${pm})`, transformOrigin: '50% 90%'}}>{mark}</span>
+              {/* 3) katta so'z — ref «olaman!»: markaz (555, 1305), eni ≈940, yoy: chetlari 84 px past, burchak ≈0°, harflar qiyshaygan */}
+              <W head={head} x={545 + dx - (1 - p3) * 1200} y={1310} z={300} op={t >= w3 - 0.12 ? Math.min(1, q3 * 2.5) : 0}
+                tr={`rotate(${-1 + (1 - p3) * -6}deg) rotateX(6deg)`} blur={Math.max(0, 1 - q3) * 12}>
+                <div style={text(200, LIME)}>
+                  <Letters txt={c} size={200} sag={62 + (1 - p3) * 50 + lens * 90} jit={1 + Math.abs(1 - p3) * 1.5} seed="w3" />
+                  <span style={{display: 'inline-block', transform: `translateY(${-10}px) rotate(16deg) scale(${pm})`, transformOrigin: '50% 90%'}}>{mark}</span>
                 </div>
               </W>
-              <W head={head} x={860 + dx} y={1075} z={150} op={t >= HOOK_T.sticker ? 1 : 0} tr={`rotate(-12deg) scale(${ps * 0.88})`} blur={0}>
+              {/* stiker — ref markaz (745, 1035), −12° */}
+              <W head={head} x={820 + dx} y={1065} z={150} op={t >= HOOK_T.sticker ? 1 : 0} tr={`rotate(-12deg) scale(${ps * 0.92})`} blur={0}>
                 <Clapper />
               </W>
             </AbsoluteFill>
