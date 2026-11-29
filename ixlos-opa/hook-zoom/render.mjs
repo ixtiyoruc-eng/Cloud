@@ -3,7 +3,7 @@ import {renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Ishlatish: node render.mjs video        -> out/hook.mp4
+// Ishlatish: node render.mjs video        -> out/hook.mp4   (COMP=Reel node render.mjs video -> out/reel.mp4)
 //            node render.mjs stills 6,16,30 -> out/still_N.png (tekshirish uchun)
 const root = path.dirname(new URL(import.meta.url).pathname);
 // Bulut muhitidagi tayyor Chromium; topilmasa Remotion o'zi yuklab oladi
@@ -14,13 +14,13 @@ const candidates = [
 const browserExecutable = candidates.find((p) => fs.existsSync(p)) || undefined;
 fs.mkdirSync(path.join(root, 'out'), {recursive: true});
 const serveUrl = await bundle({entryPoint: path.join(root, 'src/index.ts'), publicDir: path.join(root, 'public')});
-const composition = await selectComposition({serveUrl, id: 'Hook', browserExecutable});
+const composition = await selectComposition({serveUrl, id: process.env.COMP || 'Hook', browserExecutable});
 const mode = process.argv[2] || 'video';
 if (mode === 'stills') {
   for (const fr of (process.argv[3] || '0,6,16,23,30,35,40,60').split(',').map(Number)) {
-    await renderStill({composition, serveUrl, frame: fr, output: path.join(root, `out/still_${fr}.png`), browserExecutable, scale: 0.5});
+    await renderStill({composition, serveUrl, frame: fr, output: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}_${fr}.png`), browserExecutable, scale: 0.5});
   }
 } else {
-  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, 'out/hook.mp4'), browserExecutable, concurrency: 4});
+  await renderMedia({composition, serveUrl, codec: 'h264', crf: 18, outputLocation: path.join(root, `out/${(process.env.COMP||'hook').toLowerCase()}.mp4`), browserExecutable, concurrency: 4});
 }
 console.log('done');

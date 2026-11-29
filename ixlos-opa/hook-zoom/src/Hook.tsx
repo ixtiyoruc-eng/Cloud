@@ -5,44 +5,44 @@ import {
 } from 'remotion';
 import {CameraMotionBlur} from '@remotion/motion-blur';
 
-const TEAL = '#14D2CC';
-const FONT = 'HookFont';
+export const TEAL = '#14D2CC';
+export const FONT = 'HookFont';
 const FPS = 30;
 const CUT = 37; // 1,24 s
 
 // Referensdan o'lchangan kamera (har kadr oxirgi turg'un kadr bilan SIFT+RANSAC orqali solishtirilgan, 25 fps)
 // A: zoom-out (markaz atrofida) 0–0,6 s, turish, keyin chap-o'rtaga tezlashib zoom-in
-const A_SCALE = [1.32, 1.25, 1.2, 1.17, 1.14, 1.113, 1.088, 1.068, 1.051, 1.037, 1.027, 1.018, 1.012, 1.007, 1.003, 1.0, 1.0, 1.0, 1.0, 1.0, 1.013, 1.02, 1.035, 1.06, 1.099, 1.144, 1.21, 1.283, 1.38, 1.5, 1.65];
+export const A_SCALE = [1.32, 1.25, 1.2, 1.17, 1.14, 1.113, 1.088, 1.068, 1.051, 1.037, 1.027, 1.018, 1.012, 1.007, 1.003, 1.0, 1.0, 1.0, 1.0, 1.0, 1.013, 1.02, 1.035, 1.06, 1.099, 1.144, 1.21, 1.283, 1.38, 1.5, 1.65];
 // B: kesimdan keyin zoom-in (0,864 -> 1,0 nisbiy), keyin sekin suzish
-const B_REL = [0.864, 0.903, 0.926, 0.938, 0.942, 0.943, 0.946, 0.95, 0.956, 0.967, 0.985, 0.997, 1.0, 1.0, 1.001, 1.003, 1.007, 1.004, 1.006, 1.005, 1.007, 1.006, 1.002, 1.0, 1.01, 1.015, 1.012, 1.01, 1.01, 1.01, 1.012, 1.015, 1.018, 1.02, 1.022, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02];
-const B_DX = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-3,-4,3,9,13,19,22,9,-4,10,20,30,40,48,55,60,70,85,100,110,115,112,110,108,105,103,100,98,95,93,90,88,86,84,82,80,78,76,74,72];
-const B_DY = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-7,-4,-7,-9,-15,-15,-6,-3,-10,-20,-30,-40,-55,-65,-75,-78,-80,-80,-80,-78,-76,-74,-72,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70];
-const table = (arr: number[], r: number) => {
+export const B_REL = [0.864, 0.903, 0.926, 0.938, 0.942, 0.943, 0.946, 0.95, 0.956, 0.967, 0.985, 0.997, 1.0, 1.0, 1.001, 1.003, 1.007, 1.004, 1.006, 1.005, 1.007, 1.006, 1.002, 1.0, 1.01, 1.015, 1.012, 1.01, 1.01, 1.01, 1.012, 1.015, 1.018, 1.02, 1.022, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02, 1.02];
+export const B_DX = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-3,-4,3,9,13,19,22,9,-4,10,20,30,40,48,55,60,70,85,100,110,115,112,110,108,105,103,100,98,95,93,90,88,86,84,82,80,78,76,74,72];
+export const B_DY = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-7,-4,-7,-9,-15,-15,-6,-3,-10,-20,-30,-40,-55,-65,-75,-78,-80,-80,-80,-78,-76,-74,-72,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70];
+export const table = (arr: number[], r: number) => {
   const i = Math.max(0, Math.min(arr.length - 1, Math.floor(r)));
   const j = Math.min(arr.length - 1, i + 1);
   const k = Math.max(0, Math.min(1, r - i));
   return arr[i] + (arr[j] - arr[i]) * k;
 };
 const R = (f: number) => (f / FPS) * 25; // 30 fps kadr -> referensning 25 fps kadri
-const eOut = Easing.bezier(0.16, 1, 0.3, 1);
-const eIn = Easing.bezier(0.55, 0, 0.85, 0.35);
-const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const tf = (refFrame: number) => (refFrame / 25) * FPS; // referens kadri -> bizning kadr
+export const eOut = Easing.bezier(0.16, 1, 0.3, 1);
+export const eIn = Easing.bezier(0.55, 0, 0.85, 0.35);
+export const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+export const tf = (refFrame: number) => (refFrame / 25) * FPS; // referens kadri -> bizning kadr
 
-const textStyle = (size: number, color: string): React.CSSProperties => ({
+export const textStyle = (size: number, color: string): React.CSSProperties => ({
   fontFamily: FONT, fontWeight: 900, fontSize: size, lineHeight: 1, color, whiteSpace: 'nowrap', letterSpacing: '-0.03em',
   textShadow: '0 10px 28px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.45)',
 });
 
 
 // ===== 3D sahna: video orqa tekislikda, so'zlar kameradan turli masofada, faqat kamera yuradi =====
-const P = 1800;           // perspektiva (px)
+export const P = 1800;           // perspektiva (px)
 const HEAD = {x: 500, y: 620}; // kamera markazi — opaning boshi
 // Video tekisligi uchun o'lchangan kattalashishdan kamera Z masofasi: s = P / (P - camZ)
-const camZof = (s: number) => P * (1 - 1 / s);
+export const camZof = (s: number) => P * (1 - 1 / s);
 
 // Aylanasimon (yoy) harflar: tinch holatda ham yoy bo'ylab, har bir harf silindr sirtidek buriladi
-const Arc: React.FC<{text: string; c: number; size: number; shown?: number}> = ({text, c, size, shown}) => {
+export const Arc: React.FC<{text: string; c: number; size: number; shown?: number}> = ({text, c, size, shown}) => {
   const n = text.length;
   return (<>{text.split('').map((ch, i) => {
     const u = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
@@ -112,7 +112,7 @@ const Sparkle: React.FC<{x: number; y: number; s: number; d: number}> = ({x, y, 
 };
 
 // Stiker: ref f5–f6 da sakrab chiqadi (klik ovozi bilan)
-const Sticker: React.FC = () => {
+export const Sticker: React.FC = () => {
   const f = useCurrentFrame();
   const p = interpolate(f, [tf(5.2), tf(6.2), tf(7.4)], [0, 1.2, 1], clamp);
   const out = 0;
@@ -138,14 +138,14 @@ const Sticker: React.FC = () => {
   );
 };
 
-const Grid: React.FC = () => {
+export const Grid: React.FC = () => {
   const lines = [];
   for (let i = 1; i < 6; i++) lines.push(<div key={'v' + i} style={{position: 'absolute', left: i * 180, top: 0, bottom: 0, width: 2, background: 'rgba(255,255,255,.10)'}} />);
   for (let j = 1; j < 11; j++) lines.push(<div key={'h' + j} style={{position: 'absolute', top: j * 180, left: 0, right: 0, height: 2, background: 'rgba(255,255,255,.10)'}} />);
   return <AbsoluteFill>{lines}</AbsoluteFill>;
 };
 
-const Squares: React.FC = () => {
+export const Squares: React.FC = () => {
   const f = useCurrentFrame();
   const step = Math.floor(f / 3);
   const cells = [];
@@ -156,7 +156,7 @@ const Squares: React.FC = () => {
   return <AbsoluteFill style={{mixBlendMode: 'screen'}}>{cells}</AbsoluteFill>;
 };
 
-const LightStreak: React.FC = () => {
+export const LightStreak: React.FC = () => {
   const f = useCurrentFrame();
   const draw = interpolate(f, [0, 14], [1, 0], {extrapolateRight: 'clamp', easing: eOut});
   const op = interpolate(f, [0, 3, 12, 20], [0, 1, 0.75, 0], clamp);
