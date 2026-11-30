@@ -35,12 +35,38 @@ const CUTS = [0, 3.292, 6.625, 11.0, 15.708, 17.917, 22.5, 28.42];
 const FACE = [[520, 665], [520, 655], [547, 654], [560, 655], [530, 650], [530, 670], [500, 680]];
 
 // ===== Video qatlamlari: fon (bg) va kesib olingan opa (person), bir xil transform bilan =====
-const camScale = (t: number, i: number) => {
-  const a = CUTS[i], b = CUTS[i + 1];
-  const push = 1 + 0.035 * interpolate(t, [a, b], [0, 1], clamp);            // sekin push-in
-  const punch = 1 + 0.09 * Math.exp(-(t - a) / 0.16) * (i === 0 ? 0 : 1);   // kesimdagi punch-zoom
-  const pulse = 1 + 0.012 * beatPulse(t);                                     // bit pulsi
-  return push * punch * pulse;
+// Kamera: bitli puls YO'Q (kadr tebranardi). Faqat mazmunli joylarda silliq zoom-in / zoom-out.
+// set — kesimda shu qiymatdan boshlanadi; to/d — t dan boshlab d soniyada silliq (ease-in-out) o'tadi.
+type CamKey = {t: number; set?: number; to?: number; d?: number};
+const CAM: CamKey[] = [
+  {t: 0, set: 1.0}, {t: 0.2, to: 1.06, d: 3.0},                       // sekin push-in
+  {t: 3.292, set: 1.1}, {t: 3.292, to: 1.0, d: 0.7},                  // kesimdan keyin silliq zoom-out
+  {t: 5.1, to: 1.12, d: 0.6},                                           // «PARVARISH» — zoom-in
+  {t: 6.625, set: 1.0}, {t: 7.1, to: 1.09, d: 0.55},                   // «YORILGANMI?» — zoom-in
+  {t: 9.45, to: 1.0, d: 0.7},                                           // «QURUQLIK» — javob, zoom-out
+  {t: 11.0, set: 1.0}, {t: 11.45, to: 1.1, d: 0.55},                   // «O'YIB OLMANG!»
+  {t: 14.25, to: 1.16, d: 0.45},                                        // «YIRING»
+  {t: 15.708, set: 1.08}, {t: 15.708, to: 1.0, d: 0.6},                // kesim, zoom-out
+  {t: 16.5, to: 1.09, d: 0.5},                                          // «UYDA KESMANG!»
+  {t: 17.917, set: 1.0}, {t: 19.3, to: 1.1, d: 0.55},                  // «ZAMBURUG'»
+  {t: 20.6, to: 1.03, d: 0.5},                                          // «buni…»
+  {t: 21.35, to: 1.17, d: 0.55},                                        // «QOLDIRMANG!» — kuchli urg'u
+  {t: 22.5, set: 1.12}, {t: 22.5, to: 1.0, d: 0.9},                    // 2-qism: keng plan, silliq zoom-out
+  {t: 26.05, to: 1.06, d: 0.6},                                         // «HAR KUNI»
+  {t: 27.45, to: 1.11, d: 0.6},                                         // «PARVARISH QILING!»
+];
+const eCam = Easing.bezier(0.45, 0, 0.2, 1);
+const camScale = (t: number) => {
+  let v = 1;
+  for (const k of CAM) {
+    if (k.t > t) break;
+    if (k.set !== undefined) v = k.set;
+    if (k.to !== undefined && k.d) {
+      const p = eCam(Math.min(1, (t - k.t) / k.d));
+      v = v + (k.to - v) * p;
+    }
+  }
+  return v;
 };
 
 // ===== Matn uslublari (Ixlos opa stili + glow) =====
@@ -64,7 +90,7 @@ const Fx: React.FC<{at: number; out: number; children: React.ReactNode; style?: 
     if (t < at || t >= out) return null;
     const p = interpolate(t, [at, at + 0.22], [0, 1], {...clamp, easing: eOut});
     const q = interpolate(t, [out - 0.15, out], [0, 1], clamp);
-    const bp = beat ? 0.035 * beatPulse(t, 0.12) : 0;
+    const bp = 0; // bitli puls olib tashlandi (tebranish)
     const bl = (1 - p) * 18 + q * 12;
     return <div style={{position: 'absolute', ...style, opacity: Math.min(1, p * 1.8) * (1 - q),
       filter: bl > 0.05 ? `blur(${bl}px)` : undefined,
@@ -100,7 +126,7 @@ const CardBack: React.FC<{src: string; at: number; out: number; pill: string; pi
   if (t < at || t >= out) return null;
   const p = interpolate(t, [at, at + 0.35], [0, 1], {...clamp, easing: eOut});
   const q = interpolate(t, [out - 0.18, out], [0, 1], clamp);
-  const drift = interpolate(t, [at, out], [1, 1.025], clamp) + 0.015 * beatPulse(t, 0.12);
+  const drift = interpolate(t, [at, out], [1, 1.025], clamp);
   const pp = interpolate(t, [at + 0.2, at + 0.42], [0, 1], {...clamp, easing: eOut});
   const rp = ring ? interpolate(t, [at + 0.35, at + 0.75], [0, 1], {...clamp, easing: eOut}) : 0;
   const col = pillColor;
@@ -135,7 +161,7 @@ const BackTitle: React.FC<{txt: string; at: number; out: number; color: string; 
   const q = interpolate(t, [out - 0.18, out], [0, 1], clamp);
   const size = fit(txt, 200, SAFE_W + 20);
   return <div style={{position: 'absolute', left: SAFE.left - 10, width: SAFE_W + 20, top: y, textAlign: 'center',
-    opacity: Math.min(1, p * 1.6) * (1 - q), transform: `translateY(${(1 - p) * 120}px) scale(${1.15 - 0.15 * p + 0.03 * beatPulse(t, 0.12)})`,
+    opacity: Math.min(1, p * 1.6) * (1 - q), transform: `translateY(${(1 - p) * 120}px) scale(${1.15 - 0.15 * p})`,
     filter: p < 1 ? `blur(${(1 - p) * 14}px)` : undefined}}>
     <span style={kStyle(size, color, 1.3)}>{txt}</span></div>;
 };
@@ -150,7 +176,7 @@ const Icon: React.FC<{src: string; at: number; out: number; cross?: number}> = (
   const cp = cross !== undefined ? interpolate(t, [cross, cross + 0.25], [0, 1], {...clamp, easing: eOut}) : 0;
   return (
     <div style={{position: 'absolute', left: SAFE.left + 10, top: 520, width: 170, height: 170, opacity: 1 - q,
-      transform: `scale(${s * (1 + 0.04 * beatPulse(t)) * (1 - q * 0.2)}) rotate(-6deg)`}}>
+      transform: `scale(${s * (1 - q * 0.2)}) rotate(-6deg)`}}>
       <div style={{position: 'absolute', inset: 0, borderRadius: 36, overflow: 'hidden', border: `5px solid ${TEAL}`,
         boxShadow: `0 0 24px ${TEAL}aa, 0 16px 34px rgba(0,0,0,.5)`}}>
         <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
@@ -231,7 +257,7 @@ const Shot: React.FC<{i: number}> = ({i}) => {
   const f = useCurrentFrame(); // Sequence ichida: segment boshidan
   const from = s2f(CUTS[i]);
   const t = (f + from) / FPS;
-  const s = camScale(t, i);
+  const s = camScale(t);
   const [cx, cy] = FACE[i];
   const tr: React.CSSProperties = {transform: `scale(${s})`, transformOrigin: `${cx}px ${cy}px`};
   return (
