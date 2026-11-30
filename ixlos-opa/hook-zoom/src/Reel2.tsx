@@ -44,16 +44,17 @@ const camScale = (t: number, i: number) => {
 };
 
 // ===== Matn uslublari (Ixlos opa stili + glow) =====
-const glow = (c: string, k = 1) => `0 0 ${14 * k}px ${c}, 0 0 ${38 * k}px ${c}99, 0 6px 22px rgba(0,0,0,.55)`;
+// glow + o'qilishi uchun qora kontur va soya (oq xalat ustida ham ajralib tursin)
+const glow = (c: string, k = 1) => `0 0 2px rgba(0,0,0,.9), 0 2px 3px rgba(0,0,0,.6), 0 0 ${10 * k}px ${c}aa, 0 0 ${26 * k}px ${c}55, 0 8px 22px rgba(0,0,0,.5)`;
 const kStyle = (size: number, color: string, g = 1): React.CSSProperties => ({
-  fontFamily: UI, fontWeight: 900, fontSize: size, lineHeight: 0.95, color, letterSpacing: '-0.05em', textTransform: 'uppercase',
-  whiteSpace: 'nowrap', textShadow: glow(color, g),
+  fontFamily: UI, fontWeight: 900, fontSize: size, lineHeight: 0.95, color, letterSpacing: '-0.035em', textTransform: 'uppercase',
+  whiteSpace: 'nowrap', textShadow: glow(color, g), WebkitTextStroke: `${Math.max(1.5, size * 0.014)}px rgba(0,0,0,.35)`, paintOrder: 'stroke fill',
 });
 const lStyle = (size: number, w = 700): React.CSSProperties => ({
   fontFamily: UI, fontWeight: w, fontSize: size, lineHeight: 1.1, color: '#fff', letterSpacing: '-0.01em', whiteSpace: 'nowrap',
-  textShadow: '0 0 12px rgba(255,255,255,.45), 0 4px 16px rgba(0,0,0,.6)',
+  textShadow: '0 0 2px rgba(0,0,0,.9), 0 2px 4px rgba(0,0,0,.6), 0 0 14px rgba(255,255,255,.35)',
 });
-const fit = (txt: string, max: number, w = SAFE_W) => Math.min(max, w / (txt.length * 0.6));
+const fit = (txt: string, max: number, w = SAFE_W) => Math.min(max, w / (txt.length * 0.63));
 
 // Kirish: 0,22 s blur 18→0 va 112→100%, chiqish 0,15 s. Tinch holatda blur yo'q.
 const Fx: React.FC<{at: number; out: number; children: React.ReactNode; style?: React.CSSProperties; dy?: number; dx?: number; origin?: string; beat?: boolean}> =
@@ -117,7 +118,7 @@ const CardBack: React.FC<{src: string; at: number; out: number; pill: string; pi
               style={{filter: `drop-shadow(0 0 8px ${CORAL})`}} />
           </svg>}
         </div>
-        <div style={{position: 'absolute', right: 20, bottom: -26, padding: '10px 22px', borderRadius: 999, background: col,
+        <div style={{position: 'absolute', right: 16, top: 16, padding: '10px 22px', borderRadius: 999, background: col,
           fontFamily: UI, fontWeight: 900, fontSize: 32, color: '#fff', letterSpacing: '0.02em', boxShadow: `0 0 22px ${col}, 0 8px 18px rgba(0,0,0,.35)`,
           transform: `scale(${pp})`, transformOrigin: '100% 50%'}}>{pill}</div>
       </div>
@@ -126,7 +127,7 @@ const CardBack: React.FC<{src: string; at: number; out: number; pill: string; pi
 };
 
 // Katta sarlavha opaning bosh ORTIDA (depth): bosh tepasidan chiqadi, hijob harflarning pastini to'sadi
-const BackTitle: React.FC<{txt: string; at: number; out: number; color: string; y?: number}> = ({txt, at, out, color, y = 300}) => {
+const BackTitle: React.FC<{txt: string; at: number; out: number; color: string; y?: number}> = ({txt, at, out, color, y = 395}) => {
   const f = useCurrentFrame();
   const t = f / FPS;
   if (t < at || t >= out) return null;
