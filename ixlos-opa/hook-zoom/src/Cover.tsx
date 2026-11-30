@@ -7,7 +7,7 @@ import {AbsoluteFill, Img, staticFile, delayRender, continueRender} from 'remoti
 
 const TEAL = '#14D2CC', CORAL = '#FC6670', UI = 'CoverUI', BR = 'CoverBrand';
 const SHIFT = 120; // kadrni pastga surib, sarlavhaga joy
-const glow = (c: string) => `0 0 2px rgba(0,0,0,.85), 0 3px 4px rgba(0,0,0,.5), 0 0 12px ${c}99, 0 0 30px ${c}55, 0 10px 30px rgba(0,0,0,.55)`;
+const glow = (c: string) => `0 0 2px rgba(0,0,0,.9), 0 2px 3px rgba(0,0,0,.6), 0 0 10px ${c}aa, 0 0 26px ${c}55, 0 8px 22px rgba(0,0,0,.5)`;
 const key = (size: number, c: string): React.CSSProperties => ({fontFamily: UI, fontWeight: 900, fontSize: size, lineHeight: 0.92, color: c,
   letterSpacing: '-0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: glow(c)});
 const lead = (size: number): React.CSSProperties => ({fontFamily: UI, fontWeight: 700, fontSize: size, lineHeight: 1.05, color: '#fff',
@@ -26,14 +26,17 @@ export const Cover: React.FC = () => {
   const img: React.CSSProperties = {position: 'absolute', left: 0, top: SHIFT, width: 1080, height: 1920};
   return (
     <AbsoluteFill style={{background: '#001410', overflow: 'hidden'}}>
-      <Img src={staticFile('muqova/kadr.png')} style={{...img, filter: 'contrast(1.05) saturate(1.05)'}} />
+      <Img src={staticFile('muqova/kadr4k.png')} style={{...img, filter: 'contrast(1.06) saturate(1.06)'}} />
       {/* yuqori va pastki to'q gradient (#002018 → #001010) */}
       <AbsoluteFill style={{background: 'linear-gradient(180deg, #002018 0%, rgba(0,32,24,.92) 12%, rgba(0,32,24,.35) 30%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 58%, rgba(0,16,16,.55) 72%, rgba(0,16,16,.92) 100%)'}} />
-      {/* sarlavha — kalit so'z bosh ortida */}
-      <div style={{position: 'absolute', left: 70, top: 300}}><div style={lead(76)}>Oyoqlaringizni qachon</div></div>
-      <div style={{position: 'absolute', left: 64, top: 405}}><div style={key(178, CORAL)}>parvarish</div></div>
-      <Img src={staticFile('muqova/odam.png')} style={img} />
-      <div style={{position: 'absolute', right: 80, top: 600}}><div style={{...lead(64), textAlign: 'right'}}>qildingiz?</div></div>
+      {/* opa ortida yumshoq firuza nur — fondan ajralib tursin */}
+      <div style={{position: 'absolute', left: 540 - 520, top: SHIFT + 640 - 520, width: 1040, height: 1040, borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(20,210,204,.28) 0%, rgba(20,210,204,.10) 40%, rgba(20,210,204,0) 68%)'}} />
+      {/* sarlavha — kalit so'z bosh ORTIDA (depth): hijab harflarning pastini yopadi */}
+      <div style={{position: 'absolute', left: 70, top: 398}}><div style={lead(76)}>Oyoqlaringizni qachon</div></div>
+      <div style={{position: 'absolute', left: 64, top: 500}}><div style={key(178, CORAL)}>parvarish</div></div>
+      <Img src={staticFile('muqova/odam4k.png')} style={img} />
+      <div style={{position: 'absolute', right: 80, top: 700}}><div style={{...lead(64), textAlign: 'right'}}>qildingiz?</div></div>
       {/* pastki blok */}
       <div style={{position: 'absolute', left: 70, top: 1255, padding: '14px 32px', borderRadius: 999, background: TEAL,
         fontFamily: UI, fontWeight: 900, fontSize: 40, color: '#fff', letterSpacing: '0.01em', boxShadow: `0 0 26px ${TEAL}88`}}>• PODOLOG MASLAHATI</div>
