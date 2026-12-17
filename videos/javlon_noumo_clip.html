@@ -118,7 +118,7 @@ function coneBeam(c, x, y, ang, len, spread, a = 0.15) {
   c.save(); c.translate(x, y); c.rotate(ang); const g = c.createLinearGradient(0, 0, 0, len); g.addColorStop(0, `rgba(250,250,250,${a})`); g.addColorStop(1, 'rgba(250,250,250,0)');
   c.fillStyle = g; poly(c, [[-14, 0], [14, 0], [len * spread, len], [-len * spread, len]]); c.fill(); c.restore();
 }
-function dustMotes(c, t, n = 40, seed = 1, a = 0.5, box = [0, 0, 1080, 1920]) {
+function dustMotes(c, t, n = 40, seed = 1, a = 0.3, box = [0, 0, 1080, 1920]) {
   c.save(); c.fillStyle = T.h2;
   for (let i = 0; i < n; i++) { const r1 = hrand(seed * 100 + i), r2 = hrand(seed * 200 + i), r3 = hrand(seed * 300 + i);
     const x = box[0] + ((r1 * box[2] + t * (8 + r3 * 14)) % box[2]); const y = box[1] + (((r2 * box[3] - t * (10 + r1 * 16)) % box[3]) + box[3]) % box[3];
@@ -226,149 +226,224 @@ function drawCRTFrame(c, x, y, w, h, t, content, o = {}) {
    HANDS + CHARACTERS (rigged cutouts; body coords: pelvis origin, facing +x)
    ===================================================================== */
 // wrist at (0,0), fingers point toward local +y
-function drawHand(c, x, y, ang, pose = 'open', fill = T.skin, k = 1) {
-  c.save(); c.translate(x, y); c.rotate(ang - Math.PI / 2); c.scale(k, k);
-  const fing = (x0, y0, x1, y1, w = 11) => { line(c, [[x0, y0], [x1, y1]], w + 9); line(c, [[x0, y0], [x1, y1]], w, fill); };
-  if (pose === 'mic') {
-    rrect(c, -11, -40, 22, 140, 9); fsCur(c, T.d1, 5); line(c, [[0, -30], [0, 90]], 3, T.m1);
-    rrect(c, -16, 92, 32, 18, 5); fsCur(c, T.m1, 4); circ(c, 0, 128, 27); fsCur(c, T.m2, 5);
-    c.save(); circ(c, 0, 128, 25); c.clip(); c.strokeStyle = T.d2; c.lineWidth = 2.5; for (let i = -30; i < 30; i += 8) { line(c, [[i, 98], [i + 20, 160]], 2.5, T.d2); line(c, [[i + 20, 98], [i, 160]], 2.5, T.d2); } c.restore();
-    circ(c, -8, 118, 7); fsCur(c, T.l2, 0);
+// tapered cutout limb with cel shading (round joints)
+function limb(c, x0, y0, x1, y1, w0, w1, fill, lw = 5.5) {
+  const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a), ny = Math.cos(a);
+  c.beginPath(); c.moveTo(x0 + nx * w0 / 2, y0 + ny * w0 / 2); c.lineTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2);
+  c.arc(x1, y1, w1 / 2, a + Math.PI / 2, a - Math.PI / 2, true); c.lineTo(x0 - nx * w0 / 2, y0 - ny * w0 / 2);
+  c.arc(x0, y0, w0 / 2, a - Math.PI / 2, a + Math.PI / 2, true); c.closePath(); fsCur(c, fill, lw);
+  if (fill.startsWith('#')) {
+    c.save(); c.globalAlpha = 0.32; c.fillStyle = T.ink; poly(c, [[x0 + nx * w0 * 0.45, y0 + ny * w0 * 0.45], [x1 + nx * w1 * 0.45, y1 + ny * w1 * 0.45], [x1 + nx * w1 * 0.08, y1 + ny * w1 * 0.08], [x0 + nx * w0 * 0.12, y0 + ny * w0 * 0.12]]); c.fill(); c.restore();
+    c.save(); c.globalAlpha = 0.16; line(c, [[x0 - nx * w0 * 0.28, y0 - ny * w0 * 0.28], [x1 - nx * w1 * 0.28, y1 - ny * w1 * 0.28]], 4, T.h2); c.restore();
   }
-  if (pose === 'fist' || pose === 'mic' || pose === 'point') {
-    rrect(c, -20, -4, 40, 46, 14); fsCur(c, fill, 5);
-    for (let i = 0; i < 3; i++) line(c, [[-12 + i * 12, 40], [-12 + i * 12, 30]], 3);
-    fing(-18, 8, -6, 26, 10);
-    if (pose === 'point') fing(10, 36, 12, 76, 11);
+  return { a, nx, ny };
+}
+// wrist at (0,0), fingers point toward local +y
+function drawHand(c, x, y, ang, pose = 'open', fill = T.skin, k = 1) {
+  c.save(); c.translate(x, y); c.rotate(ang - Math.PI / 2); c.scale(k * 1.12, k * 1.12);
+  const sh = T.skinShade;
+  const fing = (pts, w = 12) => { line(c, pts, w + 9); line(c, pts, w, fill); line(c, [pts[pts.length - 1], pts[pts.length - 1]], w * 0.55, T.l2); };
+  const palm = () => { fsPath(c, 'M-19 -6 Q-24 20 -16 40 Q0 46 16 40 Q24 20 19 -6 Q0 -10 -19 -6Z', fill, 5); fsPath(c, 'M6 -6 Q20 16 14 40 Q18 30 19 -6Z', sh, 0); line(c, [[-8, 22], [6, 30]], 2.5, T.skinDeep); };
+  if (pose === 'mic') {
+    // mic body first, fingers wrap over it
+    rrect(c, -12, -64, 24, 160, 10); fsCur(c, T.d1, 5); line(c, [[-4, -54], [-4, 86]], 3, T.m1); rrect(c, -14, 70, 28, 22, 6); fsCur(c, T.m1, 4);
+    rrect(c, -18, 90, 36, 20, 6); fsCur(c, T.l1, 4); circ(c, 0, 132, 30); fsCur(c, T.m2, 5);
+    c.save(); circ(c, 0, 132, 28); c.clip(); for (let i = -36; i < 36; i += 8) { line(c, [[i, 100], [i + 22, 166]], 2.5, T.d2); line(c, [[i + 22, 100], [i, 166]], 2.5, T.d2); } c.fillStyle = 'rgba(250,250,250,0.35)'; c.beginPath(); c.arc(-10, 120, 12, 0, TAU); c.fill(); c.restore();
+    // wrapped fingers (bands across the handle) + thumb on top
+    fsPath(c, 'M-26 -10 Q-30 14 -24 40 L24 40 Q30 14 26 -10Z', fill, 5);
+    for (let i = 0; i < 4; i++) { rrect(c, -30, -6 + i * 12, 40, 13, 6.5); fsCur(c, i % 2 ? fill : T.skinShade, 3.5); }
+    fing([[18, -8], [12, 18], [2, 30]], 12);
+    line(c, [[-30, 0], [-34, 40]], 3, T.skinDeep);
+  } else if (pose === 'fist' || pose === 'point') {
+    rrect(c, -22, -6, 44, 48, 15); fsCur(c, fill, 5); c.save(); c.globalAlpha = 0.35; c.fillStyle = T.skinDeep; c.fillRect(4, -2, 16, 40); c.restore();
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-15 + i * 10, 40, 6, 0, Math.PI); outline(c, 3); c.stroke(); }
+    for (let i = 0; i < 3; i++) line(c, [[-10 + i * 10, 42], [-10 + i * 10, 30]], 2.5, T.skinDeep);
+    fing([[-20, 8], [-16, 24], [-4, 30]], 11);
+    if (pose === 'point') fing([[12, 38], [14, 60], [14, 80]], 11);
   } else if (pose === 'open' || pose === 'flick') {
-    const sp = pose === 'flick' ? 0.35 : 0.12;
-    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5);
-    [-12, -4, 4, 12].forEach((fx, i) => fing(fx, 36, fx + (i - 1.5) * 26 * sp, 66 + (i === 1 || i === 2 ? 6 : 0)));
-    fing(-17, 10, -34, 30);
+    const sp = pose === 'flick' ? 0.35 : 0.12; palm();
+    [-13, -4, 5, 13].forEach((fx, i) => { const L = i === 1 || i === 2 ? 34 : 26; const ex = fx + (i - 1.5) * 26 * sp; fing([[fx, 36], [lerp(fx, ex, 0.5), 36 + L * 0.55], [ex, 36 + L]], 10.5); });
+    fing([[-18, 8], [-30, 22], [-36, 34]], 11.5);
   } else if (pose === 'pinch') {
-    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5);
-    fing(8, 38, 2, 62); fing(-16, 12, -4, 60); rrect(c, -16, 34, 32, 14, 6); fsCur(c, fill, 4);
+    palm(); fing([[-6, 38], [-10, 50], [-6, 56]], 10); fing([[4, 38], [2, 50], [6, 56]], 10);
+    fing([[12, 36], [18, 54], [8, 66]], 11); fing([[-18, 10], [-20, 40], [4, 64]], 12);
   } else if (pose === 'cup') {
-    fsPath(c, 'M-22 -4 Q-30 30 -18 52 Q0 64 18 52 Q30 30 22 -4Z', fill, 5);
-    line(c, [[-14, 44], [14, 44]], 3, T.skinDeep); fing(-22, 10, -30, 40);
+    fsPath(c, 'M-24 -6 Q-34 30 -20 56 Q0 70 20 56 Q34 30 24 -6Z', fill, 5); fsPath(c, 'M8 -6 Q28 26 18 58 Q32 30 24 -6Z', sh, 0);
+    for (let i = 0; i < 3; i++) line(c, [[-14 + i * 12, 54], [-12 + i * 12, 62]], 2.5, T.skinDeep);
+    fing([[-24, 10], [-32, 36], [-24, 48]], 12);
   } else if (pose === 'pocket') {
-    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5); fing(-6, 36, -8, 58); fing(6, 36, 6, 58);
+    palm(); fing([[-6, 36], [-8, 60]], 10.5); fing([[6, 36], [7, 62]], 10.5); fing([[-18, 8], [-28, 26]], 11);
   }
   c.restore();
 }
+function eyes(c, list, look, blink, glisten) {
+  list.forEach(([x, y, rx, ry], k) => {
+    // socket shade + crease
+    c.save(); c.globalAlpha = 0.22; ell(c, x, y - 2, rx * 1.35, ry * 1.7); c.fillStyle = T.skinDeep; c.fill(); c.restore();
+    c.beginPath(); c.moveTo(x - rx * 0.9, y - ry * 1.25); c.quadraticCurveTo(x, y - ry * 2.1, x + rx * 0.95, y - ry * 1.05); outline(c, 2.5, T.skinDeep); c.stroke();
+    c.beginPath(); c.moveTo(x - rx, y); c.quadraticCurveTo(x - rx * 0.2, y - ry * 1.5, x + rx, y - ry * 0.2); c.quadraticCurveTo(x + rx * 0.1, y + ry * 0.95, x - rx, y); c.closePath(); fsCur(c, '#f2f2f2', 0);
+    c.save(); c.clip(); const ix = x + look[0] * rx * 0.42, iy = y + look[1] * ry * 0.35 - 1;
+    circ(c, ix, iy, ry * 0.95); fsCur(c, T.m1, 0); circ(c, ix, iy, ry * 0.95); c.strokeStyle = T.d2; c.lineWidth = 2; c.stroke(); circ(c, ix, iy, ry * 0.45); fsCur(c, T.ink, 0);
+    circ(c, ix + ry * 0.35, iy - ry * 0.35, 2.4 + glisten * 1.6); fsCur(c, T.h2, 0);
+    c.fillStyle = 'rgba(13,13,13,0.25)'; c.fillRect(x - rx - 2, y - ry * 2, rx * 2 + 4, ry * 0.9);
+    if (glisten > 0) { c.globalAlpha = glisten * 0.9; line(c, [[x - rx * 0.6, y + ry * 0.5], [x + rx * 0.5, y + ry * 0.4]], 3, T.h2); }
+    c.restore();
+    if (blink > 0) { c.beginPath(); c.moveTo(x - rx - 1, y); c.quadraticCurveTo(x - rx * 0.2, y - ry * 1.5, x + rx + 1, y - ry * 0.2); c.quadraticCurveTo(x, y - ry * 1.5 + blink * ry * 2.5, x - rx - 1, y); c.closePath(); fsCur(c, T.skin, 0); }
+    c.beginPath(); c.moveTo(x - rx - 2, y + 1); c.quadraticCurveTo(x - rx * 0.2, y - ry * 1.5 + blink * ry * 1.4, x + rx + 2, y - ry * 0.2); outline(c, 4.5); c.stroke();
+    c.beginPath(); c.moveTo(x - rx * 0.7, y + ry * 0.75); c.quadraticCurveTo(x, y + ry * 1.05, x + rx * 0.8, y + ry * 0.3); outline(c, 1.8, T.skinDeep); c.stroke();
+  });
+}
+function brow(c, x0, y0, x1, y1, w0, w1, arch) {
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - arch;
+  c.beginPath(); c.moveTo(x0, y0 - w0 / 2); c.quadraticCurveTo(mx, my - (w0 + w1) / 4, x1, y1 - w1 / 2); c.lineTo(x1, y1 + w1 / 2); c.quadraticCurveTo(mx, my + (w0 + w1) / 4, x0, y0 + w0 / 2); c.closePath(); fsCur(c, T.d1, 2.5);
+}
+const FACE = 'M-60 -46 C-66 -2 -62 40 -50 70 C-40 96 -16 114 12 118 C28 120 40 112 44 102 L46 93 C50 91 52 87 50 83 L50 79 C54 75 56 71 54 67 L54 63 C60 61 63 57 61 53 L58 47 C67 45 77 41 77 35 C77 29 71 25 67 21 C64 9 61 -3 62 -13 C69 -25 69 -41 63 -59 C51 -113 -50 -117 -60 -46Z';
+// shared realistic 3/4-right face (cel shaded). kind 'A' rapper / 'B' singer
+function drawFace(c, o, t, A) {
+  const { look = [0.3, 0], blink = 0, mouth = 0, brow: br = 0, smirk = 0, lids = 0, glisten = 0, rim = 0 } = o;
+  // neck + throat shadow
+  fsPath(c, 'M-24 66 L-28 124 Q6 132 40 124 L38 82Z', T.skinShade, 6);
+  c.save(); c.globalAlpha = 0.45; fsPath(c, 'M-26 80 Q8 128 40 98 L40 128 Q8 140 -28 120Z', T.skinDeep, 0); c.restore();
+  line(c, [[22, 128], [26, 142]], 3, T.skinDeep);
+  // ear
+  fsPath(c, 'M-54 -10 C-76 -20 -84 10 -74 30 C-68 46 -56 48 -50 40Z', T.skin, 5);
+  c.beginPath(); c.moveTo(-58, -2); c.quadraticCurveTo(-74, 0, -70, 22); c.quadraticCurveTo(-66, 34, -58, 34); outline(c, 3, T.skinDeep); c.stroke(); line(c, [[-62, 10], [-60, 22]], 2.5, T.skinDeep);
+  // head
+  fsPath(c, FACE, T.skin, 6);
+  c.save(); c.clip(P2(FACE));
+  c.fillStyle = 'rgba(145,145,145,0.75)'; c.fill(P2('M-70 -60 C-72 0 -66 50 -50 80 C-36 104 -12 120 14 124 C-8 104 -24 76 -28 44 C-32 14 -28 -16 -16 -40 C-26 -74 -52 -84 -70 -60Z'));
+  c.fillStyle = 'rgba(145,145,145,0.45)'; c.fill(P2('M-28 26 Q4 46 36 40 Q14 60 -22 50Z')); c.fill(P2('M60 48 Q46 48 40 30 Q50 36 60 40Z'));
+  c.fill(P2('M10 92 Q30 104 46 98 Q38 116 14 114Z')); ell(c, 44, 92, 9, 4); c.fill();
+  if (A) { c.fillStyle = 'rgba(115,115,115,0.4)'; c.fill(P2('M-56 30 C-48 84 -20 112 14 116 C36 118 46 104 48 90 C40 96 30 96 22 92 C-2 88 -30 70 -56 30Z')); }
+  c.globalAlpha = 0.5; line(c, [[60, -50], [54, -10]], 6, T.skinHi || T.h1); line(c, [[34, 30], [50, 24]], 4, T.h1);
+  if (rim) { c.globalAlpha = rim; line(c, [[64, -70], [70, -30], [66, -14]], 8, T.h2); line(c, [[76, 30], [62, 50], [56, 66], [50, 90], [40, 110]], 6, T.h2); }
+  c.restore();
+  // nose
+  c.beginPath(); c.moveTo(62, -10); c.quadraticCurveTo(70, 14, 77, 32); outline(c, 3, T.skinDeep); c.stroke();
+  c.beginPath(); c.moveTo(60, 44); c.quadraticCurveTo(46, 46, 46, 34); c.quadraticCurveTo(48, 26, 56, 26); outline(c, 3.5); c.stroke(); ell(c, 62, 42, 4.5, 2.4, -0.3); fsCur(c, T.d2, 0);
+  c.beginPath(); c.moveTo(44, 40); c.quadraticCurveTo(36, 56, 40, 70); outline(c, 2.5, T.skinDeep); c.stroke();
+  // mouth
+  if (mouth > 0.06) {
+    const oy = mouth * 15;
+    c.beginPath(); c.moveTo(30, 66); c.quadraticCurveTo(44, 60 - smirk * 3, 56, 64 - smirk * 5); c.quadraticCurveTo(48, 72 + oy * 1.4, 32, 68 + oy * 0.6); c.closePath(); fsCur(c, '#1a1a1a', 3.5);
+    c.save(); c.clip(); c.fillStyle = T.h1; c.fillRect(28, 58, 30, 7 + mouth * 2); c.fillStyle = T.m1; ell(c, 44, 72 + oy, 10, 5); c.fill(); c.restore();
+    fsPath(c, `M30 66 Q38 62 44 63 Q50 61 56 ${64 - smirk * 5} Q44 61 30 66Z`, T.skinDeep, 2.5);
+    c.beginPath(); c.moveTo(34, 70 + oy * 0.7); c.quadraticCurveTo(46, 78 + oy * 1.3, 54, 68 + oy * 0.5); outline(c, 2.5, T.skinDeep); c.stroke();
+  } else {
+    fsPath(c, `M30 66 Q38 61 44 63 Q50 60 56 ${64 - smirk * 6} Q44 67 30 66Z`, T.skinDeep, 2.5);
+    c.beginPath(); c.moveTo(29, 66); c.quadraticCurveTo(44, 69, 57, 63 - smirk * 7); outline(c, 4); c.stroke();
+    fsPath(c, 'M33 68 Q44 80 54 68 Q44 72 33 68Z', T.skinShade, 0); c.save(); c.globalAlpha = 0.6; line(c, [[40, 73], [47, 73]], 3, T.h1); c.restore();
+  }
+  // brows + eyes
+  brow(c, -40, -22 + br * 2, 0, -27 - br * 12, 7, 12, 6 - br * 4);
+  brow(c, 26, -29 - br * 12, 58, -20, 10, 5, 4);
+  eyes(c, [[-16, -4, 17, 8.5], [40, -6, 11.5, 7.5]], look, Math.max(blink, lids * 0.5), glisten);
+  line(c, [[-30, 16], [-8, 20]], 2, T.skinShade);
+}
 function headRapper(c, o, t) {
-  const { look = [0.3, 0], blink = 0, mouth = 0, brow = -0.3, smirk = 0.6, sil = null } = o;
-  if (sil) { ell(c, 0, 0, 82, 116); fsCur(c, sil, 0); return; }
-  c.save(); c.scale(1.12, 1.02);
-  fsPath(c, 'M-18 80 L-22 150 L34 150 L30 86Z', T.skinShade, 6);
-  ell(c, -60, 8, 15, 23); fsCur(c, T.skin, 5); line(c, [[-64, 0], [-58, 14]], 3, T.skinDeep);
-  fsPath(c, 'M-62 -40 C-70 56 -42 108 8 114 C44 114 64 92 68 64 L72 40 C80 32 90 24 92 14 L76 6 C80 -14 80 -36 74 -56 C58 -126 -52 -126 -62 -40Z', T.skin, 6);
-  fsPath(c, 'M-62 -40 C-70 56 -42 108 8 114 C-22 94 -44 52 -46 -10 C-48 -50 -40 -80 -20 -98 C-46 -92 -60 -70 -62 -40Z', 'rgba(145,145,145,0.55)', 0);
-  // light stubble
-  c.save(); c.fillStyle = T.m2; for (let i = 0; i < 46; i++) { const a = hrand(i * 7) * Math.PI * 0.9 + 0.1, r = 60 + hrand(i) * 40; const px = 6 + Math.cos(a) * r * 0.85, py = 40 + Math.sin(a) * r * 0.7; if (py > 50) { circ(c, px, py, 1.6); c.fill(); } } c.restore();
-  // very short crop
-  fsPath(c, 'M-66 6 C-84 -124 40 -150 78 -62 C80 -54 78 -46 74 -40 C66 -62 50 -74 30 -76 C0 -80 -30 -74 -46 -54 C-54 -40 -56 -20 -58 10Z', T.d1, 6);
-  c.save(); c.fillStyle = T.m1; for (let i = 0; i < 40; i++) { const px = -56 + hrand(i * 3) * 120, py = -112 + hrand(i * 5) * 60; if (py > -100 - (px + 56) * 0.1) { circ(c, px, py, 1.8); c.fill(); } } c.restore();
-  line(c, [[-56, -12], [-48, 26]], 5, T.d2);
-  line(c, [[-42, -30 - brow * 3], [-24, -40 + brow * 2], [-4, -36 + brow * 5]], 9);
-  line(c, [[20, -38 + brow * 5], [38, -44 + brow * 2], [58, -36]], 8);
-  eyes(c, [[-20, -8, 16, 9], [40, -10, 12, 8]], look, blink, 0.15);
-  line(c, [[70, 22], [62, 28], [66, 34]], 3.5); line(c, [[46, 40], [38, 56], [44, 66]], 3, T.m2);
-  if (mouth > 0.06) { c.beginPath(); c.moveTo(18, 66); c.quadraticCurveTo(40, 62 - smirk * 4, 62, 60 - smirk * 6); c.quadraticCurveTo(44, 70 + mouth * 26, 18, 66); fsCur(c, T.ink, 3.5); if (mouth > 0.4) { c.save(); c.clip(); c.fillStyle = T.h1; c.fillRect(20, 58, 40, 7); c.restore(); } }
-  else { c.beginPath(); c.moveTo(18, 68); c.quadraticCurveTo(42, 72, 62, 58 - smirk * 6); outline(c, 4.5); c.stroke(); }
+  const { sil = null } = o;
+  if (sil) { ell(c, 0, 0, 78, 112); fsCur(c, sil, 0); return; }
+  c.save(); c.scale(1.07, 1.0);
+  drawFace(c, o, t, true);
+  // very short crop: hairline + fade at temples
+  const H = 'M-64 -4 C-82 -126 44 -152 76 -60 C77 -52 74 -46 68 -44 C64 -62 52 -72 34 -76 C4 -82 -28 -74 -44 -54 C-52 -42 -54 -22 -56 -2Z';
+  fsPath(c, H, T.d1, 6); c.save(); c.clip(P2(H)); c.globalAlpha = 0.5;
+  for (let i = 0; i < 26; i++) { const a = -2.8 + i * 0.1; line(c, [[Math.cos(a) * 60, Math.sin(a) * 70 - 30], [Math.cos(a) * 74, Math.sin(a) * 86 - 30]], 2.5, T.m1); }
+  c.fillStyle = T.d2; c.fill(P2('M-66 -10 C-70 -50 -60 -70 -48 -80 C-52 -60 -54 -40 -54 -4Z')); c.restore();
+  c.save(); c.globalAlpha = 0.35; line(c, [[-30, -104], [30, -112]], 6, T.m3); c.restore();
   c.restore();
 }
 function headSinger(c, o, t) {
-  const { look = [0.3, 0], blink = 0, mouth = 0, brow = 0.4, lids = 0, glisten = 0, sil = null, rim = 0 } = o;
+  const { sil = null, rim = 0 } = o;
   if (sil) { ell(c, 0, -10, 84, 120); fsCur(c, sil, 0); for (let i = 0; i < 9; i++) { circ(c, -60 + i * 16, -110 + Math.sin(i) * 8, 24); c.fill(); } return; }
-  // curls behind
-  c.save(); c.fillStyle = T.d1; for (let i = 0; i < 9; i++) { const a = Math.PI * 1.05 + i * 0.12; circ(c, Math.cos(a) * 84 + 4, Math.sin(a) * 96 - 18, 26); fsCur(c, T.d1, 5); } c.restore();
-  fsPath(c, 'M-16 84 L-22 160 L32 160 L30 90Z', T.skinShade, 6);
-  ell(c, -58, 10, 14, 22); fsCur(c, T.skin, 5);
-  fsPath(c, 'M-58 -40 C-64 50 -40 102 6 112 C40 112 60 92 66 66 L70 42 C78 34 88 26 90 16 L74 8 C78 -12 78 -34 72 -54 C56 -124 -48 -124 -58 -40Z', T.skin, 6);
-  fsPath(c, 'M-58 -40 C-64 50 -40 102 6 112 C-22 92 -42 50 -44 -10 C-46 -50 -38 -80 -18 -98 C-44 -92 -56 -70 -58 -40Z', 'rgba(145,145,145,0.55)', 0);
-  if (rim) { c.save(); c.globalAlpha = rim; line(c, [[62, -70], [76, -30], [80, 0]], 7, T.h2); line(c, [[88, 18], [72, 40], [64, 76], [40, 106]], 5, T.h2); c.restore(); }
-  // wavy/curly hair mass + fringe curls
-  fsPath(c, 'M-70 -20 C-96 -110 -40 -160 20 -150 C80 -146 106 -96 84 -50 C70 -84 40 -96 10 -92 C-24 -86 -50 -60 -60 -10Z', T.d1, 6);
-  for (let i = 0; i < 11; i++) { const a = Math.PI * 1.1 + i * 0.09 * Math.PI; const cx = Math.cos(a) * 78 + 8, cy = Math.sin(a) * 84 - 46; circ(c, cx, cy, 24); fsCur(c, T.d1, 5); c.beginPath(); c.arc(cx + 2, cy + 2, 11, Math.PI, Math.PI * 1.8); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); }
-  [[-36, -72, 20], [-8, -80, 22], [22, -78, 20], [46, -66, 16]].forEach(([x, y, r], i) => { const sw = Math.sin(t * 2 + i) * 2; c.beginPath(); c.moveTo(x - r, y - 10); c.bezierCurveTo(x - r, y + r + sw, x + r * 0.6, y + r + sw, x + r * 0.4, y - 2); c.lineTo(x + r, y - 16); c.closePath(); fsCur(c, T.d1, 5); c.beginPath(); c.arc(x, y + 4, r * 0.45, 0.2, Math.PI); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); });
-  if (rim) { c.save(); c.globalAlpha = rim; c.beginPath(); c.arc(8, -50, 100, -1.75, -0.3); c.strokeStyle = T.h2; c.lineWidth = 7; c.stroke(); c.restore(); }
-  // expressive brows (+ = earnest/sad inner lift)
-  line(c, [[-42, -30 + brow * 2], [-24, -40 - brow * 3], [-2, -38 - brow * 10]], 9);
-  line(c, [[22, -42 - brow * 10], [38, -46 - brow * 3], [56, -36]], 8);
-  eyes(c, [[-20, -6, 17, 10], [40, -8, 13, 9]], look, Math.max(blink, lids * 0.55), glisten);
-  line(c, [[68, 24], [61, 29], [65, 35]], 3.5); line(c, [[44, 40], [36, 56], [42, 66]], 3, T.m2);
-  if (mouth > 0.06) { ell(c, 40, 70, 15, 4 + mouth * 13); fsCur(c, T.ink, 3.5); if (mouth > 0.4) { c.save(); ell(c, 40, 70, 15, 4 + mouth * 13); c.clip(); c.fillStyle = T.h1; c.fillRect(24, 58, 32, 6); c.restore(); } }
-  else line(c, [[22, 70], [40, 72], [58, 68]], 4.5);
-}
-function eyes(c, list, look, blink, glisten) {
-  list.forEach(([x, y, rx, ry]) => {
-    c.beginPath(); c.moveTo(x - rx, y); c.quadraticCurveTo(x, y - ry * 1.4, x + rx, y); c.quadraticCurveTo(x, y + ry, x - rx, y); c.closePath(); fsCur(c, T.h2, 3);
-    circ(c, x + look[0] * rx * 0.45, y + look[1] * ry * 0.35, ry * 0.75); fsCur(c, T.ink, 0);
-    circ(c, x + look[0] * rx * 0.45 + 2.5, y - 2.5, 2.6 + glisten * 2); fsCur(c, T.h2, 0);
-    if (glisten > 0) { c.save(); c.globalAlpha = glisten; line(c, [[x - rx * 0.6, y + ry * 0.55], [x + rx * 0.5, y + ry * 0.6]], 3, T.h2); c.restore(); }
-    if (blink > 0) { c.beginPath(); c.moveTo(x - rx - 1, y); c.quadraticCurveTo(x, y - ry * 1.4, x + rx + 1, y); c.quadraticCurveTo(x, y - ry * 1.4 + blink * ry * 2.4, x - rx - 1, y); c.closePath(); fsCur(c, T.skin, 0); }
-    line(c, [[x - rx - 2, y + 1], [x, y - ry * 1.4 + blink * ry * 1.2], [x + rx + 2, y]], 4.5);
-  });
+  // curls behind the head
+  for (let i = 0; i < 10; i++) { const a = Math.PI * 1.0 + i * 0.12; circ(c, Math.cos(a) * 82 + 2, Math.sin(a) * 96 - 14, 24); fsCur(c, T.d1, 5); }
+  drawFace(c, o, t, false);
+  fsPath(c, 'M-68 -6 C-96 -110 -40 -162 20 -152 C82 -146 108 -98 84 -50 C72 -82 44 -94 14 -92 C-20 -88 -48 -62 -58 -4Z', T.d1, 6);
+  for (let i = 0; i < 12; i++) { const a = Math.PI * 1.08 + i * 0.085 * Math.PI; const cx = Math.cos(a) * 80 + 8, cy = Math.sin(a) * 86 - 46; circ(c, cx, cy, 23); fsCur(c, T.d1, 5);
+    c.beginPath(); c.arc(cx + 2, cy + 2, 11, Math.PI * 0.9, Math.PI * 1.9); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); c.beginPath(); c.arc(cx - 3, cy - 5, 5, Math.PI, Math.PI * 1.7); c.strokeStyle = T.m3; c.lineWidth = 2.5; c.stroke(); }
+  // fringe curls over the forehead (sway)
+  [[-38, -70, 19], [-12, -80, 21], [16, -80, 20], [42, -68, 16]].forEach(([x, y, r], i) => { const sw = Math.sin(t * 2.4 + i) * 3; c.beginPath(); c.moveTo(x - r, y - 12); c.bezierCurveTo(x - r, y + r + sw, x + r * 0.6, y + r + sw, x + r * 0.4, y - 2); c.lineTo(x + r, y - 18); c.closePath(); fsCur(c, T.d1, 5);
+    c.beginPath(); c.arc(x - 1, y + 4, r * 0.45, 0.2, Math.PI); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); });
+  if (rim) { c.save(); c.globalAlpha = rim; c.beginPath(); c.arc(10, -52, 100, -1.75, -0.25); c.strokeStyle = T.h2; c.lineWidth = 7; c.stroke(); c.restore(); }
 }
 // shared skeleton. o.kind: 'A' rapper | 'B' singer
 function drawPerson(c, o) {
   const { kind = 'A', x = 540, y = 1400, s = 1, flip = 1, t = 0, sil = null, torsoRot = 0, headRot = 0, bob = 0,
     hL = null, hR = null, poseL = 'open', poseR = 'open', angL = null, angR = null, fL = [-34, 0], fR = [40, 0], pockets = 0 } = o;
   const A = kind === 'A'; const F = (col) => sil || col; const top = A ? T.d2 : T.d1;
-  const shW = A ? 104 : 88, hipW = A ? 40 : 32;
+  const shW = A ? 106 : 90, hipW = A ? 40 : 32;
   c.save(); c.translate(x, y - bob); c.scale(s * flip, s);
-  // legs (IK) + sneakers
-  [[-hipW * 0.6, fL], [hipW * 0.6, fR]].forEach(([hx, f]) => {
+  // legs (IK), tapered trousers + detailed sneakers
+  [[-hipW * 0.6, fL, 0], [hipW * 0.6, fR, 1]].forEach(([hx, f, front]) => {
     const k = ik(hx, -6, f[0], 392 - (f[1] || 0), 200, 196, 1);
-    seg(c, hx, -6, k.ex, k.ey, A ? 54 : 46, F(T.d2)); seg(c, k.ex, k.ey, k.wx, k.wy, A ? 46 : 40, F(T.d2));
-    if (!sil) line(c, [[hx + 8, 10], [k.ex + 6, k.ey - 10]], 3, T.m1);
+    const pant = front ? T.d2 : '#222222';
+    limb(c, hx, -6, k.ex, k.ey, A ? 66 : 56, A ? 50 : 44, F(pant)); limb(c, k.ex, k.ey, k.wx, k.wy - 8, A ? 50 : 44, A ? 46 : 40, F(pant));
+    if (!sil) { line(c, [[lerp(hx, k.ex, 0.1) + 6, lerp(-6, k.ey, 0.1)], [k.ex + 6, k.ey - 6], [k.wx + 4, k.wy - 30]], 2.5, T.m1);
+      c.beginPath(); c.moveTo(k.wx - 18, k.wy - 26); c.quadraticCurveTo(k.wx, k.wy - 16, k.wx + 18, k.wy - 28); outline(c, 2.5, T.ink); c.stroke(); c.beginPath(); c.moveTo(k.ex - 18, k.ey + 4); c.quadraticCurveTo(k.ex, k.ey + 14, k.ex + 16, k.ey); c.stroke(); }
     c.save(); c.translate(k.wx, k.wy);
-    fsPath(c, 'M-30 -8 Q-34 20 -26 26 L60 26 Q74 22 66 8 Q50 -2 26 -10 L4 -20 Q-20 -22 -30 -8Z', F(T.l2), 5);
-    if (!sil) { fsPath(c, 'M-28 14 L68 14 Q72 22 60 28 L-26 28 Q-32 22 -28 14Z', T.h2, 4); line(c, [[6, -14], [20, -4]], 3); line(c, [[14, -18], [28, -8]], 3); line(c, [[-20, 4], [30, 4]], 3, T.m3); }
+    fsPath(c, 'M-30 -10 Q-36 18 -28 24 L62 24 Q76 20 68 6 Q52 -4 28 -12 L6 -22 Q-20 -24 -30 -10Z', F(T.l2), 5);
+    if (!sil) { fsPath(c, 'M-30 12 L70 12 Q74 22 62 28 L-26 28 Q-34 22 -30 12Z', T.h2, 4); line(c, [[-30, 20], [70, 20]], 2, T.l1);
+      fsPath(c, 'M-26 -8 Q-28 6 -18 10 L8 10 Q2 -6 -6 -20Z', T.l1, 3); line(c, [[8, -16], [22, -6]], 3); line(c, [[16, -20], [30, -10]], 3); line(c, [[24, -14], [36, -6]], 3);
+      c.beginPath(); c.moveTo(36, 2); c.quadraticCurveTo(52, -2, 64, 8); outline(c, 2.5, T.m2); c.stroke(); }
     c.restore();
   });
   c.rotate(torsoRot);
-  const sL = [-shW + 8, -270], sR = [shW - 8, -270];
-  const tgtL = hL || [-shW + 10, -20], tgtR = hR || [shW - 4, -20];
-  const armLen = A ? [132, 124] : [138, 128];
-  const drawArm = (sh, tg, pose, ang, bend) => { const k = ik(sh[0], sh[1], tg[0], tg[1], armLen[0], armLen[1], bend);
-    seg(c, sh[0], sh[1], k.ex, k.ey, A ? 50 : 42, F(top)); seg(c, k.ex, k.ey, k.wx, k.wy, A ? 44 : 38, F(top));
-    if (!sil) { line(c, [[k.ex - 10, k.ey - 6], [k.ex + 8, k.ey + 8]], 3, T.m1); if (A) { line(c, [[k.wx - 22, k.wy], [k.wx + 22, k.wy]].map((p, i) => [lerp(k.ex, k.wx, 0.86) + (i ? 18 : -18) * Math.cos(k.v + Math.PI / 2), lerp(k.ey, k.wy, 0.86) + (i ? 18 : -18) * Math.sin(k.v + Math.PI / 2)]), 6, T.d1); } }
-    if (!sil) drawHand(c, k.wx, k.wy, ang == null ? k.v : ang, pose); else { circ(c, k.wx, k.wy, 20); fsCur(c, sil, 0); }
-  };
-  drawArm(sL, tgtL, poseL, angL, -1);
-  // torso
-  if (A) {
-    fsPath(c, 'M-104 -286 Q0 -314 104 -286 L98 -140 Q96 -60 88 8 L-88 8 Q-96 -60 -98 -140Z', F(T.d2), 6);
+  const sL = [-shW + 12, -268], sR = [shW - 12, -268];
+  const tgtL = hL || [-shW + 6, -20], tgtR = hR || [shW - 2, -20];
+  const armLen = A ? [134, 124] : [138, 128];
+  const drawArm = (sh, tg, pose, ang, bend, back) => {
+    if (pose === 'mic') { const mx = A ? 44 : 39, my = -340 + Math.sin(headRot) * 0; let dx = tg[0] - mx, dy = tg[1] - my; const d = Math.hypot(dx, dy) || 1; tg = [mx + dx / d * 152, my + dy / d * 152]; ang = Math.atan2(-dy, -dx); }
+    const k = ik(sh[0], sh[1], tg[0], tg[1], armLen[0], armLen[1], bend);
+    const col = back ? (A ? '#232323' : '#121212') : top;
+    limb(c, sh[0], sh[1], k.ex, k.ey, A ? 60 : 50, A ? 48 : 42, F(col)); limb(c, k.ex, k.ey, k.wx, k.wy, A ? 48 : 42, A ? 42 : 36, F(col));
     if (!sil) {
-      fsPath(c, 'M44 -280 Q76 -150 70 8 L88 8 Q96 -60 98 -140 L104 -286Z', 'rgba(13,13,13,0.45)', 0);
-      fsPath(c, 'M-74 -110 L74 -110 L82 -10 L-82 -10Z', T.d2, 4); line(c, [[-50, -110], [-62, -14]], 3, T.m1); line(c, [[50, -110], [62, -14]], 3, T.m1);
-      line(c, [[0, -290], [0, 6]], 5, T.m1); line(c, [[0, -290], [0, 6]], 2, T.ink); rrect(c, 6, -240, 10, 26, 3); fsCur(c, T.l1, 3);
-      // hood roll + drawstrings
-      fsPath(c, 'M-96 -290 Q-60 -340 0 -332 Q60 -340 96 -290 Q60 -306 0 -296 Q-60 -306 -96 -290Z', T.d1, 6);
-      line(c, [[-22, -296], [-26, -200]], 4, T.l1); line(c, [[22, -296], [26, -206]], 4, T.l1); circ(c, -26, -196, 5); fsCur(c, T.l2, 3); circ(c, 26, -202, 5); fsCur(c, T.l2, 3);
+      c.beginPath(); c.moveTo(k.ex - 16, k.ey - 12); c.quadraticCurveTo(k.ex, k.ey + 4, k.ex + 14, k.ey - 14); outline(c, 2.5, T.m1); c.stroke();
+      const cx = lerp(k.ex, k.wx, 0.86), cy = lerp(k.ey, k.wy, 0.86);
+      if (A) { limb(c, cx, cy, k.wx, k.wy, 44, 42, T.d1, 4); for (let r = 1; r < 4; r++) { const qx = lerp(cx, k.wx, r / 4), qy = lerp(cy, k.wy, r / 4); line(c, [[qx - 14 * Math.cos(k.v + Math.PI / 2), qy - 14 * Math.sin(k.v + Math.PI / 2)], [qx + 14 * Math.cos(k.v + Math.PI / 2), qy + 14 * Math.sin(k.v + Math.PI / 2)]], 2, T.m1); } }
+      else { limb(c, k.wx, k.wy, k.wx + Math.cos(k.v) * 8, k.wy + Math.sin(k.v) * 8, 32, 30, T.h1, 4); line(c, [[cx - 16 * Math.cos(k.v + Math.PI / 2), cy - 16 * Math.sin(k.v + Math.PI / 2)], [cx + 16 * Math.cos(k.v + Math.PI / 2), cy + 16 * Math.sin(k.v + Math.PI / 2)]], 3, T.m1); }
+      drawHand(c, k.wx + Math.cos(k.v) * 6, k.wy + Math.sin(k.v) * 6, ang == null ? k.v : ang, pose);
+    } else { circ(c, k.wx, k.wy, 22); fsCur(c, sil, 0); }
+  };
+  if (A && !sil) { // hood bulk behind the neck
+    fsPath(c, 'M-80 -300 Q-70 -356 0 -360 Q70 -356 80 -300 Z', T.d1, 6); }
+  drawArm(sL, tgtL, poseL, angL, -1, true);
+  if (A) {
+    const TOR = 'M-96 -292 C-112 -282 -120 -258 -116 -228 L-106 -140 Q-102 -60 -94 8 L94 8 Q102 -60 106 -140 L116 -228 C120 -258 112 -282 96 -292 Q48 -306 0 -304 Q-48 -306 -96 -292Z';
+    fsPath(c, TOR, F(T.d2), 6);
+    if (!sil) {
+      c.save(); c.clip(P2(TOR)); c.fillStyle = 'rgba(13,13,13,0.45)'; c.fill(P2('M-120 -290 Q-80 -150 -90 10 L-60 10 Q-70 -150 -100 -290Z')); c.fill(P2('M50 -290 Q84 -150 74 10 L110 10 L120 -290Z'));
+      c.globalAlpha = 0.2; line(c, [[-40, -260], [-20, -180]], 8, T.h2); c.restore();
+      fsPath(c, 'M-76 -112 L76 -112 L86 -8 L-86 -8Z', T.d2, 4); line(c, [[-52, -112], [-66, -12]], 3.5, T.m1); line(c, [[52, -112], [66, -12]], 3.5, T.m1); line(c, [[-60, -100], [60, -100]], 2, T.m1);
+      line(c, [[0, -292], [0, 6]], 6, T.m1); line(c, [[0, -292], [0, 6]], 2, T.ink); for (let i = 0; i < 22; i++) line(c, [[-3, -286 + i * 13], [3, -286 + i * 13]], 1.5, T.m3); rrect(c, 6, -246, 11, 28, 3); fsCur(c, T.l1, 3);
+      fsPath(c, 'M-96 -292 Q-62 -340 0 -332 Q62 -340 96 -292 Q60 -308 0 -298 Q-60 -308 -96 -292Z', T.d1, 6);
+      line(c, [[-22, -298], [-28, -196]], 4.5, T.l1); line(c, [[22, -298], [28, -206]], 4.5, T.l1); rrect(c, -32, -200, 9, 16, 3); fsCur(c, T.l2, 3); rrect(c, 23, -210, 9, 16, 3); fsCur(c, T.l2, 3);
       fsPath(c, 'M-34 -300 L0 -262 L34 -300Z', T.d1, 4);
-      line(c, [[-90, -10], [90, -10]], 9, T.d1);
+      [[-60, -220, -30, -200], [60, -230, 34, -210], [-70, -160, -40, -150], [70, -170, 44, -150]].forEach(([a, b, c2, d]) => { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo((a + c2) / 2, d + 10, c2, d); outline(c, 2.5, T.m1); c.stroke(); });
+      limb(c, -92, -4, 92, -4, 20, 20, T.d1, 4); for (let i = 0; i < 18; i++) line(c, [[-84 + i * 10, -12], [-84 + i * 10, 4]], 1.5, T.m1);
     }
   } else {
-    fsPath(c, 'M-88 -292 Q0 -312 88 -292 L80 -150 Q78 -60 74 10 L-74 10 Q-78 -60 -80 -150Z', F(T.d1), 6);
+    const TOR = 'M-84 -294 C-100 -284 -104 -260 -100 -232 L-86 -150 Q-80 -60 -76 12 L76 12 Q80 -60 86 -150 L100 -232 C104 -260 100 -284 84 -294 Q42 -306 0 -304 Q-42 -306 -84 -294Z';
+    fsPath(c, TOR, F(T.d1), 6);
     if (!sil) {
-      fsPath(c, 'M-26 -296 L26 -296 L18 10 L-18 10Z', T.d2, 4);
-      fsPath(c, 'M-30 -298 L-4 -170 L-50 -230 L-62 -270Z', T.d2, 5); fsPath(c, 'M30 -298 L4 -170 L50 -230 L62 -270Z', T.d2, 5);
-      for (let i = 0; i < 2; i++) { circ(c, 22, -130 + i * 70, 7); fsCur(c, T.m3, 3); }
-      line(c, [[-60, -120], [-24, -116]], 4, T.d2); line(c, [[40, -40], [70, -10]], 3, T.m1);
-      c.save(); for (let i = 0; i <= 9; i++) { const q = i / 9; const px = lerp(-22, 22, q), py = -286 + Math.sin(q * Math.PI) * 50; ell(c, px, py, 4.5, 3, q); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); } c.restore();
-      line(c, [[-74, -6], [74, -6]], 7, T.ink);
+      fsPath(c, 'M-28 -298 L28 -298 L20 12 L-20 12Z', T.d2, 4); line(c, [[0, -296], [0, 10]], 2, T.ink);
+      fsPath(c, 'M-32 -300 L-6 -168 L-48 -226 L-64 -276Z', '#222222', 5); fsPath(c, 'M32 -300 L6 -168 L48 -226 L64 -276Z', '#222222', 5);
+      line(c, [[-40, -270], [-30, -220]], 3, T.m1); line(c, [[40, -270], [30, -220]], 3, T.m1);
+      c.save(); c.clip(P2(TOR)); c.fillStyle = 'rgba(0,0,0,0.4)'; c.fill(P2('M-104 -290 Q-70 -150 -80 12 L-56 12 Q-60 -150 -88 -290Z')); c.globalAlpha = 0.18; line(c, [[60, -270], [70, -120]], 8, T.h2); c.restore();
+      for (let i = 0; i < 2; i++) { circ(c, 24, -124 + i * 66, 7); fsCur(c, T.m3, 3); line(c, [[21, -124 + i * 66], [27, -124 + i * 66]], 1.5); }
+      line(c, [[-70, -118], [-30, -114]], 4, T.m1); line(c, [[-66, -212], [-48, -210]], 4, T.l1);
+      line(c, [[-74, -40], [-30, -40]], 4, T.m1); line(c, [[34, -40], [74, -40]], 4, T.m1);
+      c.save(); for (let i = 0; i <= 11; i++) { const q = i / 11; const px = lerp(-24, 24, q), py = -290 + Math.sin(q * Math.PI) * 52; ell(c, px, py, 4.5, 3, q * 2); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); } c.restore();
+      line(c, [[-76, -2], [76, -2]], 7, T.ink); rrect(c, -14, -10, 28, 16, 3); fsCur(c, T.m2, 3);
     }
   }
-  if (pockets > 0 && !sil) { // trouser pockets pulled inside out
-    [[-1], [1]].forEach(([sd]) => { c.save(); c.translate(sd * (hipW + 30), 30); c.scale(sd, 1); const pk = pockets;
-      fsPath(c, `M0 0 Q${36 * pk} ${20 * pk} ${40 * pk} ${70 * pk} Q${20 * pk} ${90 * pk} ${4 * pk} ${70 * pk} Q-6 30 0 0Z`, T.h1, 4); line(c, [[6 * pk, 20 * pk], [24 * pk, 62 * pk]], 2.5, T.l1); c.restore(); });
+  if (pockets > 0 && !sil) {
+    [-1, 1].forEach((sd) => { c.save(); c.translate(sd * (hipW + 30), 26); c.scale(sd, 1); const pk = pockets;
+      fsPath(c, `M0 0 Q${50 * pk} ${14 * pk} ${58 * pk} ${84 * pk} Q${30 * pk} ${108 * pk} ${6 * pk} ${84 * pk} Q-6 30 0 0Z`, T.h1, 4); line(c, [[6 * pk, 20 * pk], [26 * pk, 64 * pk]], 2.5, T.l1); line(c, [[14 * pk, 72 * pk], [30 * pk, 78 * pk]], 2, T.l1); c.restore(); });
   }
-  c.save(); c.translate(0, -300); c.rotate(headRot); c.translate(0, -110);
+  c.save(); c.translate(0, -300); c.rotate(headRot); c.translate(0, -100); c.scale(0.88, 0.88);
   if (A) headRapper(c, { ...o, sil }, t); else headSinger(c, { ...o, sil }, t); c.restore();
-  drawArm(sR, tgtR, poseR, angR, o.bendR == null ? -1 : o.bendR);
+  drawArm(sR, tgtR, poseR, angR, o.bendR == null ? -1 : o.bendR, false);
   c.restore();
 }
 const drawRapper = (c, o) => drawPerson(c, { ...o, kind: 'A' });
@@ -430,12 +505,12 @@ const SCENES = [
   drawSinger(c, { x: 330, y: 1300 - 392, s: 0.95, t, bob: b * 10, headRot: Math.sin(t * Math.PI * 2 / (BEAT * 2)) * 0.06 + 0.05, look: [0.9, 0.1], mouth: 0.1 * b, brow: 0.2,
     hR: [150 + b * 10, -330 - b * 40], poseR: 'open', angR: -1.6, hL: [-60, -40], blink: blinkAt(t, 1) });
   drawRapper(c, { x: 720, y: 1300 - 392, s: 0.98, flip: -1, t, bob: b * 14, headRot: 0.04 - b * 0.06, look: [0.6, 0], mouth: lip(t), smirk: 0.5,
-    hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [150, -260 - b * 60], poseL: 'point', angL: -0.6 - b * 0.3, blink: blinkAt(t, 2) });
+    hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [-150, -280 - b * 60], poseL: 'point', angL: -2.2 + b * 0.3, blink: blinkAt(t, 2) });
   crowd(c, t, 1880, 9, 11, 1.25);
   c.restore(); drawLightBeam(c, 760, 260, 0.06); dustMotes(c, t, 30, 1);
 }},
 /* 2 — Avtomatik aytaman gapni */
-{ start: 1.8, end: 3.5, name: 'Avtomatik flow', lyric: 'Avtomatik aytaman gapni', draw(c, t, lt, p) {
+{ start: 1.8, end: 3.24, name: 'Avtomatik flow', lyric: 'Avtomatik aytaman gapni', draw(c, t, lt, p) {
   const shake = kickPulse(t) * 10;
   c.save(); c.translate(Math.sin(t * 70) * shake, Math.cos(t * 60) * shake);
   c.fillStyle = vgrad(c, 0, 1920, [[0, T.d1], [1, '#0b0b0b']]); c.fillRect(-40, -40, 1160, 2000);
@@ -456,7 +531,7 @@ const SCENES = [
   c.restore(); drawLightBeam(c, 900, 220, 0.07); dustMotes(c, t, 20, 2);
 }},
 /* 3 — Yana rekda yurimizmi endi hafta */
-{ start: 3.5, end: 5.3, name: 'REK — CRT monitor', lyric: 'Yana rekda yurimizmi endi hafta', draw(c, t, lt, p) {
+{ start: 3.24, end: 4.92, name: 'REK — CRT monitor', lyric: 'Yana rekda yurimizmi endi hafta', draw(c, t, lt, p) {
   c.save(); cam(c, lerp(1.0, 1.12, easeInOutCubic(p)), 540, 900);
   brickWall(c, -200, -200, 1480, 2400); drawLightBeam(c, 820, 340, 0.1);
   // desk
@@ -484,8 +559,8 @@ const SCENES = [
   c.restore(); dustMotes(c, t, 20, 3);
 }},
 /* 4 — Neri borsak ham hamma yer xatda */
-{ start: 5.3, end: 7.0, name: 'Hamma yer xatda', lyric: 'Neri borsak ham hamma yer xatda', draw(c, t, lt, p) {
-  const pan = easeInOutCubic(prog(lt, 0.15, 1.55)) * 2160;
+{ start: 4.92, end: 6.44, name: 'Hamma yer xatda', lyric: 'Neri borsak ham hamma yer xatda', draw(c, t, lt, p) {
+  const pan = easeInOutCubic(prog(lt, 0.1, 1.35)) * 2160;
   c.fillStyle = T.ink; c.fillRect(0, 0, 1080, 1920);
   c.save(); c.translate(-pan, 0);
   const panel = (i, fn) => { c.save(); c.translate(i * 1080, 0); c.beginPath(); c.rect(24, 180, 1032, 1560); c.clip(); fn(); c.restore(); c.save(); c.translate(i * 1080, 0); outline(c, 14); c.strokeRect(24, 180, 1032, 1560); c.restore(); };
@@ -519,34 +594,34 @@ const SCENES = [
   });
   c.restore();
   // speed lines during the whip
-  const sp = Math.sin(prog(lt, 0.15, 1.55) * Math.PI); if (sp > 0.05) { c.save(); c.globalAlpha = sp * 0.5; for (let i = 0; i < 26; i++) line(c, [[hrand(i) * 1080, 200 + i * 60], [hrand(i) * 1080 + 260, 200 + i * 60]], 3, T.h1); c.restore(); }
+  const sp = Math.sin(prog(lt, 0.1, 1.35) * Math.PI); if (sp > 0.05) { c.save(); c.globalAlpha = sp * 0.5; for (let i = 0; i < 26; i++) line(c, [[hrand(i) * 1080, 200 + i * 60], [hrand(i) * 1080 + 260, 200 + i * 60]], 3, T.h1); c.restore(); }
 }},
 /* 5 — Sal ovozni qaytar, eshitay qayta */
-{ start: 7.0, end: 8.5, name: 'Mikser +dB', lyric: 'Sal ovozni qaytar, eshitay qayta', draw(c, t, lt, p) {
-  const push = easeOutBack(prog(lt, 0.45, 0.75)); const after = prog(lt, 0.6, 1.5);
+{ start: 6.44, end: 8.0, name: 'Mikser +dB', lyric: 'Sal ovozni qaytar, eshitay qayta', draw(c, t, lt, p) {
+  const push = easeOutBack(prog(lt, 0.28, 0.48)); const push2 = easeOutBack(prog(lt, 1.08, 1.28)); const after = prog(lt, 0.42, 1.5);
   c.fillStyle = T.d1; c.fillRect(0, 0, 1080, 1920); woodTexture(c, 0, 0, 1080, 1920, 270, T.d2);
   glow(c, 540, 900, 900, 0.25);
   // speakers top
   speaker(c, 230, 330, 130, t, after > 0 ? (0.5 + 0.5 * Math.sin(t * 40)) * (1 - after * 0.4) : 0.1);
   speaker(c, 850, 330, 130, t, after > 0 ? (0.5 + 0.5 * Math.cos(t * 40)) * (1 - after * 0.4) : 0.1);
-  if (lt > 0.6) for (let k = 0; k < 5; k++) { const r = ((lt - 0.6) * 700 + k * 140) % 760; [230, 850].forEach((sx) => { c.save(); c.globalAlpha = 0.7 * (1 - r / 760); circ(c, sx, 400, 130 + r); c.strokeStyle = T.h1; c.lineWidth = 6; c.stroke(); c.restore(); }); }
+  if (lt > 0.42) for (let k = 0; k < 5; k++) { const r = ((lt - 0.42) * 700 + k * 140) % 760; [230, 850].forEach((sx) => { c.save(); c.globalAlpha = 0.7 * (1 - r / 760); circ(c, sx, 400, 130 + r); c.strokeStyle = T.h1; c.lineWidth = 6; c.stroke(); c.restore(); }); }
   // mixer board
   c.save(); c.translate(540, 1220); c.rotate(-0.04);
   rrect(c, -480, -460, 960, 920, 30); fsCur(c, T.m1, 8); rrect(c, -450, -430, 900, 860, 20); fsCur(c, T.m2, 4);
   for (let ch = 0; ch < 8; ch++) { const x = -390 + ch * 110; for (let k = 0; k < 3; k++) { const kn = -360 + k * 90; circ(c, x, kn, 26); fsCur(c, T.d2, 4); const a = hrand(ch * 3 + k) * 4 - 2 + (ch === 4 ? push * 0.8 : 0); line(c, [[x, kn], [x + Math.sin(a) * 20, kn - Math.cos(a) * 20]], 4, T.l2); }
     rrect(c, x - 8, -60, 16, 420, 8); fsCur(c, T.ink, 3); for (let m = 0; m < 9; m++) line(c, [[x - 30, -50 + m * 48], [x - 18, -50 + m * 48]], 2, T.d2);
-    const lvl = ch === 4 ? lerp(280, -20, push) : 150 + hrand(ch) * 140; rrect(c, x - 34, lvl - 22, 68, 44, 8); fsCur(c, ch === 4 ? T.h1 : T.l1, 5); line(c, [[x - 26, lvl], [x + 26, lvl]], 4);
+    const lvl = ch === 4 ? lerp(280, -20, push) : ch === 5 ? lerp(260, 0, push2) : 150 + hrand(ch) * 140; rrect(c, x - 34, lvl - 22, 68, 44, 8); fsCur(c, ch === 4 ? T.h1 : T.l1, 5); line(c, [[x - 26, lvl], [x + 26, lvl]], 4);
     for (let m = 0; m < 6; m++) { const on = m < (ch === 4 ? 6 * (0.3 + push * 0.7) : 2 + Math.abs(Math.sin(t * 9 + ch)) * 3); rrect(c, x + 22, -40 + (5 - m) * 26 - 220, 18, 18, 3); fsCur(c, on ? T.h2 : T.d2, 2); } }
   const fx = -390 + 4 * 110, fy = lerp(280, -20, push);
   if (push > 0.3) label(c, '+dB', fx + 120, fy - 40, 64, T.h2, 'center', 0.8, 8);
   // articulated hand (from the bottom) pushes fader
-  const hy = fy + 30 + (1 - prog(lt, 0, 0.35)) * 600;
+  const hy = fy + 30 + (1 - easeOutCubic(prog(lt, 0, 0.28))) * 600;
   seg(c, fx + 20, hy + 700, fx + 6, hy + 220, 120, T.d2); seg(c, fx + 6, hy + 220, fx, hy + 60, 104, T.skin);
   drawHand(c, fx, hy + 60, -Math.PI / 2, 'point', T.skin, 2.0);
   c.restore();
 }},
 /* 6 — Uramiz naqd o'sib tili jaydar ovoz */
-{ start: 8.5, end: 10.3, name: 'JAYDARI', lyric: "Uramiz naqad o'sib tili jaydar ovoz", draw(c, t, lt, p) {
+{ start: 8.0, end: 9.96, name: 'JAYDARI', lyric: "Uramiz naqad o'sib tili jaydar ovoz", draw(c, t, lt, p) {
   c.save(); cam(c, lerp(1.1, 1.0, easeOutCubic(p)), 540, 960, -0.04);
   foamWall(c, -200, -200, 1480, 2400);
   [[160, 560], [920, 560]].forEach(([px, py], i) => { rrect(c, px - 100, py - 120, 200, 240, 6); fsCur(c, T.l1, 7); rrect(c, px - 80, py - 100, 160, 160, 4); fsCur(c, T.d2, 4); circ(c, px, py - 20, 64); fsCur(c, i ? T.l2 : T.h1, 4); circ(c, px, py - 20, 14); fsCur(c, T.d2, 3); for (let k = 1; k < 4; k++) { circ(c, px, py - 20, 18 + k * 12); c.strokeStyle = T.m3; c.lineWidth = 2; c.stroke(); } rrect(c, px - 60, py + 76, 120, 16, 4); fsCur(c, T.m2, 3); });
@@ -557,11 +632,11 @@ const SCENES = [
   for (let k = 0; k < 5; k++) { const q = ((lt * 0.9 + k / 5) % 1); const y0 = 1100 - q * 900; c.save(); c.globalAlpha = 0.8 * (1 - q); c.beginPath(); for (let i = 0; i <= 18; i++) { const xx = 260 + i * 32, yy = y0 + (i % 2 ? -1 : 1) * (20 + beatPulse(t) * 40) * (1 - Math.abs(i - 9) / 10); i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } outline(c, 12); c.stroke(); c.strokeStyle = T.h1; c.lineWidth = 6; c.stroke(); c.restore(); }
   const b = beatPulse(t);
   drawSinger(c, { x: 380, y: 1430 - b * 8, s: 1.2, t, headRot: -0.12, look: [0.4, -0.6], mouth: lip(t + 0.2, 0.7), brow: 0.5, hR: [70, -240], poseR: 'mic', angR: -2.05, bendR: 1, hL: [-60, -30], blink: blinkAt(t, 3) });
-  drawRapper(c, { x: 700, y: 1440 - b * 12, s: 1.22, flip: -1, t, headRot: -0.14, look: [0.4, -0.6], mouth: lip(t), smirk: 0.4, brow: -0.6, hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [150, -330 - b * 40], poseL: 'fist', angL: -1.3, blink: blinkAt(t, 4) });
+  drawRapper(c, { x: 700, y: 1440 - b * 12, s: 1.22, flip: -1, t, headRot: -0.14, look: [0.4, -0.6], mouth: lip(t), smirk: 0.4, brow: -0.6, hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [-150, -330 - b * 50], poseL: 'fist', angL: -1.9, blink: blinkAt(t, 4) });
   c.restore(); dustMotes(c, t, 30, 6);
 }},
 /* 7 — X Factor mas atak, biza tomonmas ketamiz-ku chatoq */
-{ start: 10.3, end: 12.8, name: 'X FACTOR TV', lyric: 'X Factor mas atak, biza tomonmas ketamiz-ku chatoq', draw(c, t, lt, p) {
+{ start: 9.96, end: 12.6, name: 'X FACTOR TV', lyric: 'X Factor mas atak, biza tomonmas ketamiz-ku chatoq', draw(c, t, lt, p) {
   const pull = easeInOutCubic(prog(lt, 0, 1.0));
   c.save(); cam(c, lerp(1.45, 1.0, pull), 540, lerp(820, 960, pull));
   wallpaper(c, -300, -300, 1680, 1700); c.fillStyle = T.d2; c.fillRect(-300, 1380, 1680, 900); line(c, [[-300, 1380], [1380, 1380]], 8);
@@ -577,7 +652,7 @@ const SCENES = [
       cc.save(); cc.translate(jx, 240 + (hit ? 8 * beatPulse(t) : 0)); rrect(cc, -40, -30, 80, 60, 8); fsCur(cc, hit ? T.h2 : T.m1, 4); if (hit) glow(cc, 0, 0, 90, 0.8 * beatPulse(t)); label(cc, 'X', 0, 2, 48, hit ? T.ink : T.l2); cc.restore(); }
   }, { tv: true, bezel: T.d2 });
   // the duo: smirk, wave it off, walk away to the right
-  const away = easeInOutCubic(prog(lt, 1.1, 2.4));
+  const away = easeInOutCubic(prog(lt, 1.15, 2.1));
   const wave = Math.sin(lt * 14) * prog(lt, 0.5, 0.8) * (1 - prog(lt, 1.1, 1.3));
   const walkPh = lt * 9;
   const st = (k) => away > 0 ? [Math.sin(walkPh + k) * 50 * away, Math.max(0, Math.cos(walkPh + k)) * 30 * away] : [k ? 40 : -34, 0];
@@ -588,7 +663,7 @@ const SCENES = [
   drawLightBeam(c, 860, 240, 0.08); dustMotes(c, t, 26, 7);
 }},
 /* 8 — Man bu hayot bozoriga pulsiz kirgan odamman */
-{ start: 12.8, end: 15.5, name: 'Hayot bozori', lyric: "Man bu hayot bozorina pulsiz kirgan odamman", draw(c, t, lt, p) {
+{ start: 12.6, end: 15.76, name: 'Hayot bozori', lyric: "Man bu hayot bozorina pulsiz kirgan odamman", draw(c, t, lt, p) {
   c.save(); cam(c, lerp(1.0, 1.08, p), 540, 960);
   c.fillStyle = vgrad(c, 0, 1920, [[0, '#0a0a0a'], [1, T.d2]]); c.fillRect(-100, -100, 1280, 2120);
   // towering arched gate
@@ -606,19 +681,19 @@ const SCENES = [
   line(c, [[980, 200], [980, 1500]], 14); fsPath(c, 'M940 200 L1060 200 L1040 160 L960 160Z', T.m2, 5); glow(c, 980, 220, 260, 0.6);
   c.save(); c.globalAlpha = 0.18; c.fillStyle = T.h2; poly(c, [[960, 220], [1000, 220], [700, 1700], [300, 1700]]); c.fill(); c.restore();
   // the singer walks in, stops, pulls pockets inside out
-  const walkIn = easeOutCubic(prog(lt, 0, 0.9)); const pk = easeOutBack(prog(lt, 1.05, 1.5));
+  const walkIn = easeOutCubic(prog(lt, 0, 0.9)); const pk = easeOutBack(prog(lt, 1.45, 1.85));
   const wp = lt * 8 * (1 - walkIn);
-  const hands = pk > 0 ? { hL: [-78, 60 + pk * 40], hR: [78, 60 + pk * 40], poseL: 'pocket', poseR: 'pocket', angL: Math.PI / 2 + 0.4, angR: Math.PI / 2 - 0.4 } : { hL: [-70, -10], hR: [70, -10] };
+  const hands = pk > 0 ? { hL: [-118, 40 + pk * 30], hR: [118, 40 + pk * 30], poseL: 'pocket', poseR: 'pocket', angL: Math.PI / 2 + 0.4, angR: Math.PI / 2 - 0.4 } : { hL: [-70, -10], hR: [70, -10] };
   drawSinger(c, { x: lerp(300, 540, walkIn), y: 1520 - 392, s: 1.0, t, ...hands, pockets: pk, headRot: pk > 0 ? 0.25 : 0, look: pk > 0 ? [0.1, 1] : [0.8, 0], brow: 0.8, mouth: lip(t, 0.6), lids: 0.25,
     fL: [Math.sin(wp) * 40 * (1 - walkIn) - 30, 0], fR: [Math.sin(wp + Math.PI) * 40 * (1 - walkIn) + 34, 0], blink: blinkAt(t, 7) });
-  if (pk > 0.5) { const q = prog(lt, 1.5, 2.7); c.save(); c.globalAlpha = 1 - q * 0.5; circ(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 5); fsCur(c, T.h2, 0); glow(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 26, 0.6); c.restore(); }
+  if (pk > 0.5) { const q = prog(lt, 1.85, 3.1); c.save(); c.globalAlpha = 1 - q * 0.5; circ(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 5); fsCur(c, T.h2, 0); glow(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 26, 0.6); c.restore(); }
   c.restore();
   // doorway pillars slide open (continuation of the wipe)
   const open = easeInOutCubic(prog(lt, 0, 0.55)); if (open < 1) { drawDoorWipe(c, -560 * open, 560); drawDoorWipe(c, 540 + 560 * open, 560); }
   dustMotes(c, t, 30, 8);
 }},
 /* 9 — Topilmas bir narsaya umrim bo'yi dum zarman */
-{ start: 15.5, end: 18.4, name: 'Bozor rastalari', lyric: "Topilmas bir narsaya umrim bo'yi dum zarman", draw(c, t, lt, p) {
+{ start: 15.76, end: 18.84, name: 'Bozor rastalari', lyric: "Topilmas bir narsaya umrim bo'yi dum zarman", draw(c, t, lt, p) {
   const trk = lt * 240;
   c.fillStyle = vgrad(c, 0, 1920, [[0, '#0b0b0b'], [1, T.d2]]); c.fillRect(0, 0, 1080, 1920);
   // far haze + spinning clock
@@ -644,8 +719,8 @@ const SCENES = [
   dustMotes(c, t, 30, 9);
 }},
 /* 10 — Bir chimdim mehr topsam jonim berib bo'lchaqman */
-{ start: 18.4, end: 21.4, name: 'Bir chimdim mehr', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
-  const cup = easeInOutCubic(prog(lt, 1.2, 2.1));
+{ start: 18.84, end: 21.92, name: 'Bir chimdim mehr', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
+  const cup = easeInOutCubic(prog(lt, 1.4, 2.1));
   c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, 1080, 1920);
   const mx = lerp(760, 520, cup), my = lerp(980, 1500, cup); glow(c, mx, my, 700, 0.35 + 0.1 * kickPulse(t));
   c.save(); c.translate(500, 1180); c.scale(2.6, 2.6);
@@ -664,7 +739,7 @@ const SCENES = [
   drawLightBeam(c, 1000, 160, 0.05); dustMotes(c, t, 26, 10, 0.4);
 }},
 /* 11 — Yo'liqishim bilmadim-ov, qo'lim cho'zib qolchaqman */
-{ start: 21.4, end: 24.8, name: 'Bo\'sh rasta', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib qolchaqman", draw(c, t, lt, p) {
+{ start: 21.92, end: 25.12, name: 'Bo\'sh rasta', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib qolchaqman", draw(c, t, lt, p) {
   c.save(); cam(c, lerp(1.0, 1.06, p), 540, 960);
   c.fillStyle = vgrad(c, 0, 1920, [[0, '#090909'], [1, T.d1]]); c.fillRect(-100, -100, 1280, 2120);
   // long alley (one-point perspective)
@@ -679,7 +754,7 @@ const SCENES = [
   [[260, 0, 300], [560, 300, 220], [700, 600, 140], [745, 760, 80]].forEach(([bx, by, len], i) => { const [lx, ly] = hangingBulb(c, bx, by, len, t, i); c.save(); c.globalAlpha = 0.25; ell(c, lx, 1600 - (i * 140), 30 - i * 5, 80 - i * 12); c.fillStyle = T.h1; c.fill(); c.restore(); coneBeam(c, lx, ly, 0, 900 - i * 160, 0.35, 0.08); });
   fog(c, t, 1120, 260, 0.22, 60); fog(c, t + 3, 1300, 200, 0.18, 80);
   // the singer at the left third, reaching into the fog
-  const reach = easeInOutCubic(prog(lt, 0.3, 2.2)); const sway = Math.sin(t * 1.6) * 6;
+  const reach = easeInOutCubic(prog(lt, 1.2, 2.6)); const sway = Math.sin(t * 1.6) * 6;
   drawSinger(c, { x: 330, y: 1500 - 392, s: 1.0, t, headRot: 0.05, look: [1, -0.1], brow: 0.9, lids: 0.3, mouth: lip(t, 0.7),
     hR: [lerp(80, 330, reach) + sway, lerp(-20, -250, reach)], poseR: 'open', angR: lerp(Math.PI / 2, -0.1, reach), bendR: 1, hL: [-70, -10], blink: blinkAt(t, 11) });
   // reflection of the figure
@@ -688,10 +763,10 @@ const SCENES = [
   drawLightBeam(c, 600, 200, 0.06, 700); dustMotes(c, t, 40, 11);
 }},
 /* 12 — Manga bundan ne kiyim-bosh, ne bir shakar-bol kerak */
-{ start: 24.8, end: 27.7, name: 'Kiyim-bosh, shakar-bol', lyric: "Manga bundan ne kiyim-bosh, ne bir shakar-bol kerak", draw(c, t, lt, p) {
+{ start: 25.12, end: 28.12, name: 'Kiyim-bosh, shakar-bol', lyric: "Manga bundan ne kiyim-bosh, ne bir shakar-bol kerak", draw(c, t, lt, p) {
   woodTexture(c, 0, 0, 1080, 1920, 270, T.m1);
   const lamp = c.createRadialGradient(540, 800, 100, 540, 900, 1100); lamp.addColorStop(0, 'rgba(250,250,250,0.32)'); lamp.addColorStop(1, 'rgba(0,0,0,0.55)'); c.fillStyle = lamp; c.fillRect(0, 0, 1080, 1920);
-  const s1 = easeInOutCubic(prog(lt, 0.9, 1.4)), s2 = easeInOutCubic(prog(lt, 1.9, 2.4));
+  const s1 = easeInOutCubic(prog(lt, 0.85, 1.3)), s2 = easeInOutCubic(prog(lt, 1.9, 2.35));
   // suit on hanger (kiyim-bosh)
   c.save(); c.translate(320 - s1 * 520, 760 + s1 * 60); c.rotate(-s1 * 0.4);
   c.save(); c.globalAlpha = 0.35; c.fillStyle = T.ink; c.translate(24, 30); fsPath(c, 'M-180 -260 L180 -260 L220 420 L-220 420Z', T.ink, 0); c.restore();
@@ -718,7 +793,7 @@ const SCENES = [
   drawLightBeam(c, 900, 200, 0.06); dustMotes(c, t, 20, 12);
 }},
 /* 13 — Ne bir tilla, ne bir uy-joy, ne bir to'y-u mol kerak */
-{ start: 27.7, end: 30.9, name: 'Tilla, uy-joy, to\'y, mol', lyric: "Ne bir tilla, ne bir uy-joy, ne bir to'y-u mol kerak", draw(c, t, lt, p) {
+{ start: 28.12, end: 31.2, name: 'Tilla, uy-joy, to\'y, mol', lyric: "Ne bir tilla, ne bir uy-joy, ne bir to'y-u mol kerak", draw(c, t, lt, p) {
   woodTexture(c, 0, 0, 1080, 1920, 270, T.d2);
   c.save(); c.translate(540, 980); c.rotate(-0.03); rrect(c, -470, -760, 940, 1500, 8); fsCur(c, T.l2, 7);
   for (let i = 0; i < 36; i++) line(c, [[-450, -700 + i * 40], [450, -700 + i * 40]], 2, T.l1); line(c, [[-380, -760], [-380, 740]], 3, T.m3);
@@ -726,7 +801,7 @@ const SCENES = [
   c.restore();
   // pencil
   c.save(); c.translate(860, 260); c.rotate(0.6); rrect(c, -20, -200, 40, 340, 4); fsCur(c, T.m3, 5); fsPath(c, 'M-20 140 L0 200 L20 140Z', T.l2, 4); fsPath(c, 'M-6 182 L0 200 L6 182Z', T.ink, 0); rrect(c, -20, -230, 40, 36, 6); fsCur(c, T.m1, 5); c.restore();
-  const sweep = easeInOutCubic(prog(lt, 2.5, 3.1));
+  const sweep = easeInOutCubic(prog(lt, 2.8, 3.08));
   const slots = [[300, 620], [780, 640], [300, 1240], [780, 1260]];
   const ICON = [
     (c) => { for (let i = 0; i < 4; i++) { c.save(); c.rotate(-0.4 + i * 0.25); rrect(c, -150, -80, 300, 140, 8); fsCur(c, i % 2 ? T.l1 : T.m3, 5); rrect(c, -130, -60, 260, 100, 4); outline(c, 3); c.stroke(); label(c, ['1', '5', '10', '100'][i], 90, -10, 40, T.ink); circ(c, -40, -10, 30); outline(c, 3); c.stroke(); c.restore(); }
@@ -737,16 +812,16 @@ const SCENES = [
     (c) => { fsPath(c, 'M-120 120 Q-150 0 -80 -60 L-60 -110 L60 -110 L80 -60 Q150 0 120 120Z', T.m3, 7); line(c, [[-70, -100], [70, -100]], 9); fsPath(c, 'M-60 -110 Q0 -150 60 -110', null, 6);
       for (let k = 0; k < 4; k++) line(c, [[-50 + k * 22, 10], [-50 + k * 22, 70]], 5); line(c, [[-60, 60], [40, 20]], 5); label(c, 'MOL', 0, -30, 40, T.ink); }
   ];
-  slots.forEach(([x, y], i) => { const st = 0.15 + i * 0.5; const pop = easeOutBack(prog(lt, st, st + 0.3)); if (pop <= 0) return;
+  slots.forEach(([x, y], i) => { const st = [0.35, 1.12, 1.95, 2.3][i]; const pop = easeOutBack(prog(lt, st, st + 0.3)); if (pop <= 0) return;
     c.save(); c.translate(x + sweep * (i % 2 ? 900 : -900), y + sweep * 200); c.scale(pop, pop); c.rotate(sweep * (i % 2 ? 0.8 : -0.8)); ICON[i](c);
     const strike = easeOutCubic(prog(lt, st + 0.32, st + 0.5)); if (strike > 0) { line(c, [[-200, -150], [lerp(-200, 200, strike), lerp(-150, 150, strike)]], 30, T.ink); line(c, [[-196, -146], [lerp(-196, 196, strike), lerp(-146, 146, strike)]], 10, T.d2); }
     c.restore(); });
   // the hand brushes them aside
-  if (lt > 2.3) { const hx = lerp(-300, 1300, easeInOutCubic(prog(lt, 2.35, 3.15))); seg(c, hx - 400, 1900, hx - 60, 1150, 160, T.d1); drawHand(c, hx, 1000, -0.6, 'open', T.skin, 3); }
+  if (lt > 2.65) { const hx = lerp(-300, 1300, easeInOutCubic(prog(lt, 2.7, 3.08))); seg(c, hx - 400, 1900, hx - 60, 1150, 160, T.d1); drawHand(c, hx, 1000, -0.6, 'open', T.skin, 3); }
   drawLightBeam(c, 900, 200, 0.05); dustMotes(c, t, 16, 13);
 }},
 /* 14 — Bir chimdim mehr topsam (climax) */
-{ start: 30.9, end: 34.2, name: 'Kulminatsiya', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
+{ start: 31.2, end: 34.44, name: 'Kulminatsiya', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
   c.save(); cam(c, lerp(1.0, 1.1, easeInOutCubic(p)), 540, 900);
   c.fillStyle = vgrad(c, 0, 1920, [[0, '#0e0e0e'], [1, '#060606']]); c.fillRect(-100, -100, 1280, 2120);
   glow(c, 820, 240, 900, 0.35); coneBeam(c, 900, -60, 0.5, 2000, 0.25, 0.12);
@@ -766,8 +841,8 @@ const SCENES = [
   c.restore(); dustMotes(c, t, 40, 14, 0.6);
 }},
 /* 15 — Yo'liqishim bilmadim-ov, qo'lim cho'zib... (puddle finale) */
-{ start: 34.2, end: 37.2, name: 'Final — ko\'lmak aksi', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib...", draw(c, t, lt, p) {
-  const slow = 1 - prog(lt, 2.0, 3.0) * 0.8;
+{ start: 34.44, end: 37.2, name: 'Final — ko\'lmak aksi', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib...", draw(c, t, lt, p) {
+  const slow = 1 - prog(lt, 1.8, 2.76) * 0.8;
   const upper = (cc) => {
     cc.fillStyle = vgrad(cc, 0, 1300, [[0, '#070707'], [1, T.d2]]); cc.fillRect(0, 0, 1080, 1300);
     for (let i = 0; i < 60; i++) { circ(cc, hrand(i * 7) * 1080, hrand(i * 11) * 600, 1.5 + hrand(i) * 1.5); cc.fillStyle = `rgba(250,250,250,${0.3 + 0.5 * Math.abs(Math.sin(t + i))})`; cc.fill(); }
@@ -796,14 +871,14 @@ const SCENES = [
   for (let i = 0; i < 8; i++) { const q = ((lt * slow * 0.8 + hrand(i)) % 1); c.save(); c.globalAlpha = 0.5 * (1 - q); ell(c, hrand(i * 5) * 1080, 1400 + hrand(i * 9) * 480, 20 + q * 80, 6 + q * 20); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); c.restore(); }
   rain(c, t * slow, 90, 0.4 * slow, 1500);
   dustMotes(c, t, 20, 15, 0.3);
-  const fade = easeInOutCubic(prog(lt, 2.0, 3.0)); if (fade > 0) { c.save(); c.globalAlpha = fade; c.fillStyle = T.end; c.fillRect(0, 0, 1080, 1920); c.restore(); }
+  const fade = easeInOutCubic(prog(lt, 1.8, 2.76)); if (fade > 0) { c.save(); c.globalAlpha = fade; c.fillStyle = T.end; c.fillRect(0, 0, 1080, 1920); c.restore(); }
 }},
 ];
 
 /* =====================================================================
    RENDERER — deterministic: render(t) always draws the same frame
    ===================================================================== */
-const XFADE = 0.15, DOOR = [12.3, 12.8];
+const XFADE = 0.12, DOOR = [12.1, 12.6];
 let showSubs = false;
 function sceneIndexAt(t) { for (let i = SCENES.length - 1; i >= 0; i--) if (t >= SCENES[i].start) return i; return 0; }
 function drawScene(i, t) { const sc = SCENES[i]; const lt = Math.max(0, t - sc.start); ctx.save(); sc.draw(ctx, sc.start + lt, lt, clamp(lt / (sc.end - sc.start))); ctx.restore(); }
@@ -811,6 +886,8 @@ function render(t) {
   t = clamp(t, 0, T.DURATION);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.fillStyle = T.end; ctx.fillRect(0, 0, 1080, 1920);
   const i = sceneIndexAt(t);
+  const kp = kickPulse(t), bp = beatPulse(t) * (t < 12.6 ? 1 : 0.35);
+  ctx.save(); ctx.translate(540, 960); ctx.scale(1 + 0.045 * kp + 0.015 * bp, 1 + 0.045 * kp + 0.015 * bp); ctx.rotate(Math.sin(t * 41) * 0.008 * kp); ctx.translate(-540, -960);
   if (t >= DOOR[0] && t < DOOR[1]) { // black doorway pillar wipes right -> left, revealing scene 8 behind it
     const q = easeInOutCubic(prog(t, DOOR[0], DOOR[1])); const px = lerp(1080, -40, q), pw = 600;
     drawScene(6, t);
@@ -821,8 +898,9 @@ function render(t) {
     const nx = SCENES[i + 1];
     if (nx && i + 1 !== 7 && t > nx.start - XFADE) { ctx.save(); ctx.globalAlpha = (t - (nx.start - XFADE)) / XFADE; drawScene(i + 1, nx.start); ctx.restore(); }
   }
+  ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.04 * beatPulse(t) * (t < 12.8 ? 1 : 0.5); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore();
-  vignette(ctx); drawGrain(ctx, t);
+  vignette(ctx);
   if (showSubs && SCENES[i].lyric) { ctx.save(); ctx.font = '600 34px system-ui, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(SCENES[i].lyric).width + 40;
     ctx.fillStyle = 'rgba(13,13,13,0.65)'; ctx.fillRect(540 - w / 2, 1720, w, 56); ctx.fillStyle = T.h1; ctx.fillText(SCENES[i].lyric, 540, 1760); ctx.restore(); }
   return i;
