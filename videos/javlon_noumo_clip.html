@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Javlon Chatoq &amp; Noumo — motion-comic klip (00:00.0 – 00:37.2)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:#050505; color:#efefef; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  #toolbar { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:#141414; border-bottom:1px solid #2b2b2b; }
+  #toolbar button, #toolbar label.btn { background:#1f1f1f; color:#efefef; border:1px solid #3a3a3a; border-radius:6px; padding:6px 11px; font-size:13px; cursor:pointer; user-select:none; }
+  #toolbar button:hover, #toolbar label.btn:hover { background:#2b2b2b; }
+  #toolbar button.on { background:#efefef; color:#0d0d0d; }
+  #file { display:none; }
+  #scrub { flex:1 1 220px; accent-color:#d6d6d6; }
+  #time { font-variant-numeric: tabular-nums; font-size:13px; color:#b8b8b8; min-width:120px; }
+  #scene { font-size:12px; color:#919191; min-width:200px; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #fname { font-size:12px; color:#737373; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #stageWrap { flex:1 1 auto; display:flex; align-items:center; justify-content:center; min-height:0; padding:10px; }
+  #stage { background:#000; box-shadow:0 0 40px rgba(0,0,0,.8); display:block; }
+  body.clean { background:#000; }
+  body.clean #toolbar { display:none; }
+  body.clean #stageWrap { padding:0; }
+  #hint { position:fixed; left:50%; top:16px; transform:translateX(-50%); background:rgba(20,20,20,.85); color:#d6d6d6; padding:6px 12px; border-radius:6px; font-size:12px; opacity:0; transition:opacity .6s; pointer-events:none; }
+  body.clean #hint.show { opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <label class="btn" for="file">⬆ Audio/Video yuklash</label>
+    <input id="file" type="file" accept="audio/*,video/*">
+    <span id="fname">fayl yo'q (ichki taymer)</span>
+    <button id="play">▶ Play</button>
+    <button id="restart">⟲ Restart</button>
+    <input id="scrub" type="range" min="0" max="37.2" step="0.01" value="0">
+    <span id="time">00:00.0 / 00:37.2</span>
+    <span id="scene">1 · Konsert</span>
+    <button id="subs">Subtitr: OFF</button>
+    <button id="clean">⛶ Clean Record Mode</button>
+  </div>
+  <div id="stageWrap"><canvas id="stage" width="1080" height="1920"></canvas></div>
+</div>
+<div id="hint">Clean Mode — chiqish: Esc yoki ekranni ikki marta bosing</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   STYLE TOKENS (strict monochrome)
+   ===================================================================== */
+const T = {
+  W: 1080, H: 1920, DURATION: 37.2,
+  ink: '#0d0d0d', d1: '#181818', d2: '#2b2b2b',
+  m1: '#525252', m2: '#737373', m3: '#919191',
+  l1: '#b8b8b8', l2: '#d6d6d6', h1: '#efefef', h2: '#fafafa',
+  end: '#0a0a0a',
+  skin: '#d6d6d6', skinShade: '#b8b8b8', skinDeep: '#919191',
+  stroke: 6,
+};
+const TAU = Math.PI * 2;
+const FONT = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
+
+/* ---------------- math / easing / rhythm ---------------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeInOutCubic = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+const easeInCubic = (x) => x * x * x;
+const easeOutBack = (x, s = 1.70158) => { const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const hrand = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// rhythm measured from the track: ~152 BPM, first beat at 0.178 s
+const BEAT = 0.3947, PHASE = 0.178;
+const KICKS = [1.39, 2.55, 3.34, 6.08, 7.87, 9.57, 11.54, 14.12, 15.81, 18.78, 20.34, 22.04, 23.22, 24.94, 26.59, 28.28, 31.25, 32.81, 34.5];
+const beatPh = (t) => ((((t - PHASE) / BEAT) % 1) + 1) % 1;
+const beatPulse = (t) => Math.exp(-beatPh(t) * 5);
+const beatIdx = (t) => Math.floor((t - PHASE) / BEAT);
+const kickPulse = (t) => { let m = 0; for (const k of KICKS) if (t >= k) m = Math.max(m, Math.exp(-(t - k) * 6)); return m; };
+const lip = (t, on = 1) => on * clamp(0.18 + 0.82 * Math.abs(Math.sin(t * 10.7)) * (0.55 + 0.45 * Math.sin(t * 3.3 + 1)));
+const blinkAt = (t, seed = 0) => { const p = (t + seed * 1.7) % 3.4; return p < 0.07 ? p / 0.07 : p < 0.14 ? 1 - (p - 0.07) / 0.07 : 0; };
+
+/* ---------------- canvas basics ---------------- */
+const cvs = document.getElementById('stage');
+const ctx = cvs.getContext('2d');
+const P2cache = new Map();
+const P2 = (d) => { let p = P2cache.get(d); if (!p) { p = new Path2D(d); P2cache.set(d, p); } return p; };
+function outline(c, w = T.stroke, col = T.ink) { c.lineWidth = w; c.strokeStyle = col; c.lineJoin = 'round'; c.lineCap = 'round'; }
+function fsPath(c, d, fill, w = T.stroke) { const p = typeof d === 'string' ? P2(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (w) { outline(c, w); c.stroke(p); } }
+function fsCur(c, fill, w = T.stroke) { if (fill) { c.fillStyle = fill; c.fill(); } if (w) { outline(c, w); c.stroke(); } }
+function circ(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0.01, r), 0, TAU); }
+function ell(c, x, y, rx, ry, rot = 0) { c.beginPath(); c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); }
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function line(c, pts, w = T.stroke, col = T.ink) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+function poly(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
+function glow(c, x, y, r, a = 1) { if (r <= 0 || a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${0.9 * a})`); g.addColorStop(0.3, `rgba(255,255,255,${0.35 * a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+function vgrad(c, y0, y1, stops) { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; }
+function cam(c, zoom = 1, cx = 540, cy = 960, rot = 0) { c.translate(540, 960); c.rotate(rot); c.scale(zoom, zoom); c.translate(-cx, -cy); }
+function label(c, txt, x, y, size, col = T.h1, align = 'center', glowA = 0, stroke = 0) {
+  c.save(); c.font = `900 ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle';
+  if (glowA) { c.shadowColor = `rgba(255,255,255,${glowA})`; c.shadowBlur = size * 0.6; }
+  if (stroke) { c.lineWidth = stroke; c.strokeStyle = T.ink; c.lineJoin = 'round'; c.strokeText(txt, x, y); }
+  c.fillStyle = col; c.fillText(txt, x, y); c.restore();
+}
+// double-stroke cutout segment between two points
+function seg(c, x0, y0, x1, y1, w, fill) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineCap = 'round'; c.strokeStyle = T.ink; c.lineWidth = w + T.stroke * 2; c.stroke(); c.strokeStyle = fill; c.lineWidth = w; c.stroke(); }
+// two-bone inverse kinematics: returns elbow/knee + wrist/ankle
+function ik(sx, sy, tx, ty, l1, l2, bend) {
+  const dx = tx - sx, dy = ty - sy; let d = Math.hypot(dx, dy); d = clamp(d, Math.abs(l1 - l2) + 0.5, l1 + l2 - 0.5);
+  const phi = Math.atan2(dy, dx), a = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const u = phi - bend * a, ex = sx + Math.cos(u) * l1, ey = sy + Math.sin(u) * l1, v = Math.atan2(ty - ey, tx - ex);
+  return { ex, ey, wx: ex + Math.cos(v) * l2, wy: ey + Math.sin(v) * l2, v };
+}
+
+/* ---------------- atmosphere ---------------- */
+function drawLightBeam(c, x, w, a = 0.12, skew = 900, y0 = -100, y1 = 2020) { c.save(); c.globalAlpha = a; c.fillStyle = T.h2; poly(c, [[x, y0], [x + w, y0], [x + w - skew, y1], [x - skew, y1]]); c.fill(); c.restore(); }
+function coneBeam(c, x, y, ang, len, spread, a = 0.15) {
+  c.save(); c.translate(x, y); c.rotate(ang); const g = c.createLinearGradient(0, 0, 0, len); g.addColorStop(0, `rgba(250,250,250,${a})`); g.addColorStop(1, 'rgba(250,250,250,0)');
+  c.fillStyle = g; poly(c, [[-14, 0], [14, 0], [len * spread, len], [-len * spread, len]]); c.fill(); c.restore();
+}
+function dustMotes(c, t, n = 40, seed = 1, a = 0.5, box = [0, 0, 1080, 1920]) {
+  c.save(); c.fillStyle = T.h2;
+  for (let i = 0; i < n; i++) { const r1 = hrand(seed * 100 + i), r2 = hrand(seed * 200 + i), r3 = hrand(seed * 300 + i);
+    const x = box[0] + ((r1 * box[2] + t * (8 + r3 * 14)) % box[2]); const y = box[1] + (((r2 * box[3] - t * (10 + r1 * 16)) % box[3]) + box[3]) % box[3];
+    c.globalAlpha = a * (0.3 + 0.7 * Math.abs(Math.sin(t * 1.3 + i))); circ(c, x, y, 1.5 + r3 * 3); c.fill(); }
+  c.restore();
+}
+function rain(c, t, n = 80, a = 0.35, speed = 1500, slant = -8, box = [0, 0, 1080, 1920]) {
+  c.save(); c.strokeStyle = T.l2; c.lineWidth = 2.2;
+  for (let i = 0; i < n; i++) { const x = box[0] + hrand(i * 3.1) * box[2], y = box[1] + ((hrand(i * 7.7) * box[3] + t * speed * (0.7 + hrand(i) * 0.6)) % box[3]);
+    c.globalAlpha = a * (0.4 + hrand(i * 2.3) * 0.6); c.beginPath(); c.moveTo(x, y); c.lineTo(x + slant, y + 44); c.stroke(); }
+  c.restore();
+}
+function fog(c, t, y, h, a = 0.25, speed = 30) {
+  c.save(); for (let i = 0; i < 6; i++) { const x = ((i * 380 + t * speed * (1 + i * 0.2)) % 1700) - 400; const g = c.createRadialGradient(x, y, 0, x, y, h); g.addColorStop(0, `rgba(214,214,214,${a})`); g.addColorStop(1, 'rgba(214,214,214,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y + Math.sin(i) * h * 0.3, h * 1.6, h * 0.6, 0, 0, TAU); c.fill(); } c.restore();
+}
+function vignette(c) { const g = c.createRadialGradient(540, 900, 520, 540, 960, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.75)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+// cached procedural grain: 4 offscreen tiles, picked deterministically by time
+const GRAIN = [];
+(function bakeGrain() {
+  let seed = 98765; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 4; k++) { const g = document.createElement('canvas'); g.width = 540; g.height = 960; const gc = g.getContext('2d'); const id = gc.createImageData(540, 960); const d = id.data;
+    for (let i = 0; i < d.length; i += 4) if (rnd() < 0.035) { const v = rnd() < 0.5 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 40 + rnd() * 110; }
+    gc.putImageData(id, 0, 0); for (let s = 0; s < 30; s++) { gc.fillStyle = 'rgba(240,240,240,0.4)'; gc.fillRect(rnd() * 540, rnd() * 960, 1.6, 1.6 + rnd() * 8); } GRAIN.push(g); }
+})();
+function drawGrain(c, t) { c.save(); c.globalAlpha = 0.5; c.imageSmoothingEnabled = false; c.drawImage(GRAIN[Math.floor(t * 24) % 4], 0, 0, 1080, 1920); c.restore(); }
+
+/* ---------------- set pieces ---------------- */
+function brickWall(c, x, y, w, h, col = T.d2, mortar = T.d1, bw = 120, bh = 50) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = mortar; c.fillRect(x, y, w, h);
+  for (let r = 0; r * bh < h + bh; r++) for (let k = -1; k * bw < w + bw; k++) { const bx = x + k * bw + (r % 2 ? bw / 2 : 0), by = y + r * bh; const v = hrand(r * 31 + k * 7);
+    c.fillStyle = v < 0.2 ? T.d1 : v > 0.85 ? T.m1 : col; c.fillRect(bx + 4, by + 4, bw - 8, bh - 8); c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(bx + 4, by + 4, bw - 8, 6); }
+  c.restore();
+}
+function foamWall(c, x, y, w, h, cell = 90) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = T.d1; c.fillRect(x, y, w, h);
+  for (let gy = y - cell; gy < y + h + cell; gy += cell) for (let gx = x - cell; gx < x + w + cell; gx += cell) { const cx = gx + ((gy / cell) % 2 ? cell / 2 : 0), cy = gy;
+    c.fillStyle = T.d2; poly(c, [[cx, cy - cell / 2], [cx + cell / 2, cy], [cx, cy]]); c.fill(); c.fillStyle = T.m1; poly(c, [[cx, cy - cell / 2], [cx - cell / 2, cy], [cx, cy]]); c.fill();
+    c.fillStyle = '#202020'; poly(c, [[cx, cy + cell / 2], [cx + cell / 2, cy], [cx, cy]]); c.fill(); c.fillStyle = T.d1; poly(c, [[cx, cy + cell / 2], [cx - cell / 2, cy], [cx, cy]]); c.fill(); }
+  c.restore();
+}
+function wallpaper(c, x, y, w, h) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = T.m1; c.fillRect(x, y, w, h);
+  for (let gy = y; gy < y + h + 140; gy += 140) for (let gx = x; gx < x + w + 120; gx += 120) { const ox = ((gy - y) / 140) % 2 ? 60 : 0;
+    c.save(); c.translate(gx + ox, gy); c.fillStyle = T.m2; poly(c, [[0, -44], [26, 0], [0, 44], [-26, 0]]); c.fill(); c.strokeStyle = T.m3; c.lineWidth = 3; c.stroke();
+    circ(c, 0, 0, 7); c.fillStyle = T.m1; c.fill(); c.beginPath(); c.moveTo(0, -44); c.quadraticCurveTo(30, -70, 0, -96); c.moveTo(0, 44); c.quadraticCurveTo(-30, 70, 0, 96); c.stroke(); c.restore(); }
+  for (let gx = x; gx < x + w; gx += 60) { c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(gx, y, 30, h); }
+  c.restore();
+}
+function woodTexture(c, x, y, w, h, plank = 180, base = T.m1) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = base; c.fillRect(x, y, w, h);
+  for (let i = 0; i * plank < w + plank; i++) { const px = x + i * plank; c.fillStyle = i % 2 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.04)'; c.fillRect(px, y, plank, h);
+    c.strokeStyle = 'rgba(13,13,13,0.35)'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { c.beginPath(); const ox = px + 20 + k * 26; c.moveTo(ox, y); for (let yy = y; yy < y + h; yy += 40) c.lineTo(ox + Math.sin(yy * 0.01 + k + i) * 8, yy); c.stroke(); }
+    ell(c, px + 60 + hrand(i) * 60, y + hrand(i + 4) * h, 14, 26); c.stroke(); line(c, [[px, y], [px, y + h]], 5, T.d1); }
+  c.restore();
+}
+function wallClock(c, x, y, r, t, speed = 1) {
+  circ(c, x, y, r); fsCur(c, T.l2, 7); circ(c, x, y, r * 0.86); c.strokeStyle = T.m2; c.lineWidth = 3; c.stroke();
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12; line(c, [[x + Math.sin(a) * r * 0.72, y - Math.cos(a) * r * 0.72], [x + Math.sin(a) * r * 0.84, y - Math.cos(a) * r * 0.84]], i % 3 ? 3 : 6); }
+  const m = t * speed * 1.2, h = m / 12 + 1.3;
+  line(c, [[x, y], [x + Math.sin(h) * r * 0.45, y - Math.cos(h) * r * 0.45]], 9); line(c, [[x, y], [x + Math.sin(m) * r * 0.7, y - Math.cos(m) * r * 0.7]], 6);
+  circ(c, x, y, 7); fsCur(c, T.ink, 0);
+}
+function vuMeter(c, x, y, w, h, level) {
+  rrect(c, x, y, w, h, 14); fsCur(c, T.d2, 6); rrect(c, x + 16, y + 16, w - 32, h - 32, 8); fsCur(c, T.l2, 4);
+  const cx = x + w / 2, cy = y + h - 26, r = h * 0.62;
+  c.save(); c.strokeStyle = T.d2; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, r, -Math.PI * 0.8, -Math.PI * 0.2); c.stroke();
+  for (let i = 0; i <= 10; i++) { const a = -Math.PI * 0.8 + i * Math.PI * 0.06; line(c, [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a) * (r - (i > 7 ? 22 : 14)), cy + Math.sin(a) * (r - (i > 7 ? 22 : 14))]], i > 7 ? 5 : 3, i > 7 ? T.ink : T.d2); }
+  c.font = `900 22px ${FONT}`; c.fillStyle = T.d2; c.textAlign = 'center'; c.fillText('VU', cx, cy - r * 0.35);
+  const a = -Math.PI * 0.8 + clamp(level) * Math.PI * 0.6; line(c, [[cx, cy], [cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)]], 4, T.ink); circ(c, cx, cy, 10); fsCur(c, T.ink, 0); c.restore();
+}
+function speaker(c, x, y, r, t, pump) {
+  rrect(c, x - r * 1.25, y - r * 1.6, r * 2.5, r * 3.2, 18); fsCur(c, T.d1, 7);
+  const sh = (hrand(Math.floor(t * 60)) - 0.5) * pump * 8;
+  [[y + r * 0.55, r, pump], [y - r * 1.0, r * 0.38, pump * 0.6]].forEach(([cy, rr, pp]) => { c.save(); c.translate(x + sh, cy + sh * 0.6); c.scale(1 + pp * 0.08, 1 + pp * 0.08);
+    circ(c, 0, 0, rr); fsCur(c, T.m1, 6); circ(c, 0, 0, rr * 0.8); fsCur(c, T.d2, 4); for (let k = 1; k < 4; k++) { circ(c, 0, 0, rr * 0.8 * k / 4); c.strokeStyle = T.m1; c.lineWidth = 2; c.stroke(); }
+    circ(c, 0, 0, rr * 0.28); fsCur(c, T.m2, 4); circ(c, -rr * 0.08, -rr * 0.08, rr * 0.1); fsCur(c, T.l2, 0); c.restore(); });
+}
+function hangingBulb(c, x, y0, len, t, seed, lit = 1) {
+  const sw = Math.sin(t * 1.3 + seed) * 0.08, bx = x + Math.sin(sw) * len, by = y0 + Math.cos(sw) * len;
+  line(c, [[x, y0], [bx, by]], 3); glow(c, bx, by + 18, 160 * lit, 0.6 * lit);
+  rrect(c, bx - 10, by - 4, 20, 16, 3); fsCur(c, T.d2, 3); ell(c, bx, by + 26, 16, 20); fsCur(c, lit ? T.h2 : T.m2, 4); return [bx, by + 26];
+}
+function drawDoorWipe(c, x, w) {
+  c.save(); c.fillStyle = '#060606'; c.fillRect(x, -10, w, 1940);
+  c.globalAlpha = 0.55; line(c, [[x + 18, 0], [x + 18, 1920]], 4, T.d2); line(c, [[x + w - 18, 0], [x + w - 18, 1920]], 4, T.d2);
+  for (let i = 0; i < 9; i++) { c.strokeStyle = T.d1; c.lineWidth = 3; c.strokeRect(x + 40, 60 + i * 210, w - 80, 170); }
+  c.globalAlpha = 1; line(c, [[x, -10], [x, 1930]], 8, T.ink); line(c, [[x + w, -10], [x + w, 1930]], 8, T.ink); c.restore();
+}
+function drawCRTFrame(c, x, y, w, h, t, content, o = {}) {
+  const { tv = false, bezel = T.l1 } = o; const bz = tv ? 70 : 60;
+  rrect(c, x - bz, y - bz, w + bz * 2 + (tv ? 150 : 0), h + bz * 2, 40); fsCur(c, bezel, 7);
+  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x - bz + 20, y + h + bz - 40, w + bz * 2 - 40 + (tv ? 150 : 0), 20);
+  rrect(c, x - 14, y - 14, w + 28, h + 28, 34); fsCur(c, T.d2, 6);
+  c.save(); rrect(c, x, y, w, h, 28); c.clip(); c.fillStyle = T.d1; c.fillRect(x, y, w, h);
+  c.save(); c.translate(x, y); content(c, w, h); c.restore();
+  c.globalAlpha = 0.14; for (let sy = y + ((t * 60) % 6); sy < y + h; sy += 6) { c.fillStyle = T.ink; c.fillRect(x, sy, w, 2.5); }
+  c.globalAlpha = 1; const g = c.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.3, x + w / 2, y + h / 2, Math.max(w, h) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)'); c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.globalAlpha = 0.13; c.fillStyle = T.h2; poly(c, [[x, y], [x + w * 0.5, y], [x, y + h * 0.45]]); c.fill(); c.restore();
+  if (tv) { const kx = x + w + bz + 75; [[y + 60], [y + 170]].forEach(([ky]) => { circ(c, kx, ky, 34); fsCur(c, T.m2, 5); line(c, [[kx, ky - 26], [kx, ky - 6]], 5); });
+    for (let i = 0; i < 6; i++) line(c, [[kx - 40, y + 260 + i * 22], [kx + 40, y + 260 + i * 22]], 4, T.m1); }
+  else { circ(c, x + w - 20, y + h + 34, 9); fsCur(c, T.h2, 3); glow(c, x + w - 20, y + h + 34, 30, 0.5); }
+}
+
+/* =====================================================================
+   HANDS + CHARACTERS (rigged cutouts; body coords: pelvis origin, facing +x)
+   ===================================================================== */
+// wrist at (0,0), fingers point toward local +y
+function drawHand(c, x, y, ang, pose = 'open', fill = T.skin, k = 1) {
+  c.save(); c.translate(x, y); c.rotate(ang - Math.PI / 2); c.scale(k, k);
+  const fing = (x0, y0, x1, y1, w = 11) => { line(c, [[x0, y0], [x1, y1]], w + 9); line(c, [[x0, y0], [x1, y1]], w, fill); };
+  if (pose === 'mic') {
+    rrect(c, -11, -40, 22, 140, 9); fsCur(c, T.d1, 5); line(c, [[0, -30], [0, 90]], 3, T.m1);
+    rrect(c, -16, 92, 32, 18, 5); fsCur(c, T.m1, 4); circ(c, 0, 128, 27); fsCur(c, T.m2, 5);
+    c.save(); circ(c, 0, 128, 25); c.clip(); c.strokeStyle = T.d2; c.lineWidth = 2.5; for (let i = -30; i < 30; i += 8) { line(c, [[i, 98], [i + 20, 160]], 2.5, T.d2); line(c, [[i + 20, 98], [i, 160]], 2.5, T.d2); } c.restore();
+    circ(c, -8, 118, 7); fsCur(c, T.l2, 0);
+  }
+  if (pose === 'fist' || pose === 'mic' || pose === 'point') {
+    rrect(c, -20, -4, 40, 46, 14); fsCur(c, fill, 5);
+    for (let i = 0; i < 3; i++) line(c, [[-12 + i * 12, 40], [-12 + i * 12, 30]], 3);
+    fing(-18, 8, -6, 26, 10);
+    if (pose === 'point') fing(10, 36, 12, 76, 11);
+  } else if (pose === 'open' || pose === 'flick') {
+    const sp = pose === 'flick' ? 0.35 : 0.12;
+    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5);
+    [-12, -4, 4, 12].forEach((fx, i) => fing(fx, 36, fx + (i - 1.5) * 26 * sp, 66 + (i === 1 || i === 2 ? 6 : 0)));
+    fing(-17, 10, -34, 30);
+  } else if (pose === 'pinch') {
+    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5);
+    fing(8, 38, 2, 62); fing(-16, 12, -4, 60); rrect(c, -16, 34, 32, 14, 6); fsCur(c, fill, 4);
+  } else if (pose === 'cup') {
+    fsPath(c, 'M-22 -4 Q-30 30 -18 52 Q0 64 18 52 Q30 30 22 -4Z', fill, 5);
+    line(c, [[-14, 44], [14, 44]], 3, T.skinDeep); fing(-22, 10, -30, 40);
+  } else if (pose === 'pocket') {
+    fsPath(c, 'M-18 -4 Q-22 24 -14 40 L14 40 Q22 24 18 -4Z', fill, 5); fing(-6, 36, -8, 58); fing(6, 36, 6, 58);
+  }
+  c.restore();
+}
+function headRapper(c, o, t) {
+  const { look = [0.3, 0], blink = 0, mouth = 0, brow = -0.3, smirk = 0.6, sil = null } = o;
+  if (sil) { ell(c, 0, 0, 82, 116); fsCur(c, sil, 0); return; }
+  c.save(); c.scale(1.12, 1.02);
+  fsPath(c, 'M-18 80 L-22 150 L34 150 L30 86Z', T.skinShade, 6);
+  ell(c, -60, 8, 15, 23); fsCur(c, T.skin, 5); line(c, [[-64, 0], [-58, 14]], 3, T.skinDeep);
+  fsPath(c, 'M-62 -40 C-70 56 -42 108 8 114 C44 114 64 92 68 64 L72 40 C80 32 90 24 92 14 L76 6 C80 -14 80 -36 74 -56 C58 -126 -52 -126 -62 -40Z', T.skin, 6);
+  fsPath(c, 'M-62 -40 C-70 56 -42 108 8 114 C-22 94 -44 52 -46 -10 C-48 -50 -40 -80 -20 -98 C-46 -92 -60 -70 -62 -40Z', 'rgba(145,145,145,0.55)', 0);
+  // light stubble
+  c.save(); c.fillStyle = T.m2; for (let i = 0; i < 46; i++) { const a = hrand(i * 7) * Math.PI * 0.9 + 0.1, r = 60 + hrand(i) * 40; const px = 6 + Math.cos(a) * r * 0.85, py = 40 + Math.sin(a) * r * 0.7; if (py > 50) { circ(c, px, py, 1.6); c.fill(); } } c.restore();
+  // very short crop
+  fsPath(c, 'M-66 6 C-84 -124 40 -150 78 -62 C80 -54 78 -46 74 -40 C66 -62 50 -74 30 -76 C0 -80 -30 -74 -46 -54 C-54 -40 -56 -20 -58 10Z', T.d1, 6);
+  c.save(); c.fillStyle = T.m1; for (let i = 0; i < 40; i++) { const px = -56 + hrand(i * 3) * 120, py = -112 + hrand(i * 5) * 60; if (py > -100 - (px + 56) * 0.1) { circ(c, px, py, 1.8); c.fill(); } } c.restore();
+  line(c, [[-56, -12], [-48, 26]], 5, T.d2);
+  line(c, [[-42, -30 - brow * 3], [-24, -40 + brow * 2], [-4, -36 + brow * 5]], 9);
+  line(c, [[20, -38 + brow * 5], [38, -44 + brow * 2], [58, -36]], 8);
+  eyes(c, [[-20, -8, 16, 9], [40, -10, 12, 8]], look, blink, 0.15);
+  line(c, [[70, 22], [62, 28], [66, 34]], 3.5); line(c, [[46, 40], [38, 56], [44, 66]], 3, T.m2);
+  if (mouth > 0.06) { c.beginPath(); c.moveTo(18, 66); c.quadraticCurveTo(40, 62 - smirk * 4, 62, 60 - smirk * 6); c.quadraticCurveTo(44, 70 + mouth * 26, 18, 66); fsCur(c, T.ink, 3.5); if (mouth > 0.4) { c.save(); c.clip(); c.fillStyle = T.h1; c.fillRect(20, 58, 40, 7); c.restore(); } }
+  else { c.beginPath(); c.moveTo(18, 68); c.quadraticCurveTo(42, 72, 62, 58 - smirk * 6); outline(c, 4.5); c.stroke(); }
+  c.restore();
+}
+function headSinger(c, o, t) {
+  const { look = [0.3, 0], blink = 0, mouth = 0, brow = 0.4, lids = 0, glisten = 0, sil = null, rim = 0 } = o;
+  if (sil) { ell(c, 0, -10, 84, 120); fsCur(c, sil, 0); for (let i = 0; i < 9; i++) { circ(c, -60 + i * 16, -110 + Math.sin(i) * 8, 24); c.fill(); } return; }
+  // curls behind
+  c.save(); c.fillStyle = T.d1; for (let i = 0; i < 9; i++) { const a = Math.PI * 1.05 + i * 0.12; circ(c, Math.cos(a) * 84 + 4, Math.sin(a) * 96 - 18, 26); fsCur(c, T.d1, 5); } c.restore();
+  fsPath(c, 'M-16 84 L-22 160 L32 160 L30 90Z', T.skinShade, 6);
+  ell(c, -58, 10, 14, 22); fsCur(c, T.skin, 5);
+  fsPath(c, 'M-58 -40 C-64 50 -40 102 6 112 C40 112 60 92 66 66 L70 42 C78 34 88 26 90 16 L74 8 C78 -12 78 -34 72 -54 C56 -124 -48 -124 -58 -40Z', T.skin, 6);
+  fsPath(c, 'M-58 -40 C-64 50 -40 102 6 112 C-22 92 -42 50 -44 -10 C-46 -50 -38 -80 -18 -98 C-44 -92 -56 -70 -58 -40Z', 'rgba(145,145,145,0.55)', 0);
+  if (rim) { c.save(); c.globalAlpha = rim; line(c, [[62, -70], [76, -30], [80, 0]], 7, T.h2); line(c, [[88, 18], [72, 40], [64, 76], [40, 106]], 5, T.h2); c.restore(); }
+  // wavy/curly hair mass + fringe curls
+  fsPath(c, 'M-70 -20 C-96 -110 -40 -160 20 -150 C80 -146 106 -96 84 -50 C70 -84 40 -96 10 -92 C-24 -86 -50 -60 -60 -10Z', T.d1, 6);
+  for (let i = 0; i < 11; i++) { const a = Math.PI * 1.1 + i * 0.09 * Math.PI; const cx = Math.cos(a) * 78 + 8, cy = Math.sin(a) * 84 - 46; circ(c, cx, cy, 24); fsCur(c, T.d1, 5); c.beginPath(); c.arc(cx + 2, cy + 2, 11, Math.PI, Math.PI * 1.8); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); }
+  [[-36, -72, 20], [-8, -80, 22], [22, -78, 20], [46, -66, 16]].forEach(([x, y, r], i) => { const sw = Math.sin(t * 2 + i) * 2; c.beginPath(); c.moveTo(x - r, y - 10); c.bezierCurveTo(x - r, y + r + sw, x + r * 0.6, y + r + sw, x + r * 0.4, y - 2); c.lineTo(x + r, y - 16); c.closePath(); fsCur(c, T.d1, 5); c.beginPath(); c.arc(x, y + 4, r * 0.45, 0.2, Math.PI); c.strokeStyle = T.m1; c.lineWidth = 3; c.stroke(); });
+  if (rim) { c.save(); c.globalAlpha = rim; c.beginPath(); c.arc(8, -50, 100, -1.75, -0.3); c.strokeStyle = T.h2; c.lineWidth = 7; c.stroke(); c.restore(); }
+  // expressive brows (+ = earnest/sad inner lift)
+  line(c, [[-42, -30 + brow * 2], [-24, -40 - brow * 3], [-2, -38 - brow * 10]], 9);
+  line(c, [[22, -42 - brow * 10], [38, -46 - brow * 3], [56, -36]], 8);
+  eyes(c, [[-20, -6, 17, 10], [40, -8, 13, 9]], look, Math.max(blink, lids * 0.55), glisten);
+  line(c, [[68, 24], [61, 29], [65, 35]], 3.5); line(c, [[44, 40], [36, 56], [42, 66]], 3, T.m2);
+  if (mouth > 0.06) { ell(c, 40, 70, 15, 4 + mouth * 13); fsCur(c, T.ink, 3.5); if (mouth > 0.4) { c.save(); ell(c, 40, 70, 15, 4 + mouth * 13); c.clip(); c.fillStyle = T.h1; c.fillRect(24, 58, 32, 6); c.restore(); } }
+  else line(c, [[22, 70], [40, 72], [58, 68]], 4.5);
+}
+function eyes(c, list, look, blink, glisten) {
+  list.forEach(([x, y, rx, ry]) => {
+    c.beginPath(); c.moveTo(x - rx, y); c.quadraticCurveTo(x, y - ry * 1.4, x + rx, y); c.quadraticCurveTo(x, y + ry, x - rx, y); c.closePath(); fsCur(c, T.h2, 3);
+    circ(c, x + look[0] * rx * 0.45, y + look[1] * ry * 0.35, ry * 0.75); fsCur(c, T.ink, 0);
+    circ(c, x + look[0] * rx * 0.45 + 2.5, y - 2.5, 2.6 + glisten * 2); fsCur(c, T.h2, 0);
+    if (glisten > 0) { c.save(); c.globalAlpha = glisten; line(c, [[x - rx * 0.6, y + ry * 0.55], [x + rx * 0.5, y + ry * 0.6]], 3, T.h2); c.restore(); }
+    if (blink > 0) { c.beginPath(); c.moveTo(x - rx - 1, y); c.quadraticCurveTo(x, y - ry * 1.4, x + rx + 1, y); c.quadraticCurveTo(x, y - ry * 1.4 + blink * ry * 2.4, x - rx - 1, y); c.closePath(); fsCur(c, T.skin, 0); }
+    line(c, [[x - rx - 2, y + 1], [x, y - ry * 1.4 + blink * ry * 1.2], [x + rx + 2, y]], 4.5);
+  });
+}
+// shared skeleton. o.kind: 'A' rapper | 'B' singer
+function drawPerson(c, o) {
+  const { kind = 'A', x = 540, y = 1400, s = 1, flip = 1, t = 0, sil = null, torsoRot = 0, headRot = 0, bob = 0,
+    hL = null, hR = null, poseL = 'open', poseR = 'open', angL = null, angR = null, fL = [-34, 0], fR = [40, 0], pockets = 0 } = o;
+  const A = kind === 'A'; const F = (col) => sil || col; const top = A ? T.d2 : T.d1;
+  const shW = A ? 104 : 88, hipW = A ? 40 : 32;
+  c.save(); c.translate(x, y - bob); c.scale(s * flip, s);
+  // legs (IK) + sneakers
+  [[-hipW * 0.6, fL], [hipW * 0.6, fR]].forEach(([hx, f]) => {
+    const k = ik(hx, -6, f[0], 392 - (f[1] || 0), 200, 196, 1);
+    seg(c, hx, -6, k.ex, k.ey, A ? 54 : 46, F(T.d2)); seg(c, k.ex, k.ey, k.wx, k.wy, A ? 46 : 40, F(T.d2));
+    if (!sil) line(c, [[hx + 8, 10], [k.ex + 6, k.ey - 10]], 3, T.m1);
+    c.save(); c.translate(k.wx, k.wy);
+    fsPath(c, 'M-30 -8 Q-34 20 -26 26 L60 26 Q74 22 66 8 Q50 -2 26 -10 L4 -20 Q-20 -22 -30 -8Z', F(T.l2), 5);
+    if (!sil) { fsPath(c, 'M-28 14 L68 14 Q72 22 60 28 L-26 28 Q-32 22 -28 14Z', T.h2, 4); line(c, [[6, -14], [20, -4]], 3); line(c, [[14, -18], [28, -8]], 3); line(c, [[-20, 4], [30, 4]], 3, T.m3); }
+    c.restore();
+  });
+  c.rotate(torsoRot);
+  const sL = [-shW + 8, -270], sR = [shW - 8, -270];
+  const tgtL = hL || [-shW + 10, -20], tgtR = hR || [shW - 4, -20];
+  const armLen = A ? [132, 124] : [138, 128];
+  const drawArm = (sh, tg, pose, ang, bend) => { const k = ik(sh[0], sh[1], tg[0], tg[1], armLen[0], armLen[1], bend);
+    seg(c, sh[0], sh[1], k.ex, k.ey, A ? 50 : 42, F(top)); seg(c, k.ex, k.ey, k.wx, k.wy, A ? 44 : 38, F(top));
+    if (!sil) { line(c, [[k.ex - 10, k.ey - 6], [k.ex + 8, k.ey + 8]], 3, T.m1); if (A) { line(c, [[k.wx - 22, k.wy], [k.wx + 22, k.wy]].map((p, i) => [lerp(k.ex, k.wx, 0.86) + (i ? 18 : -18) * Math.cos(k.v + Math.PI / 2), lerp(k.ey, k.wy, 0.86) + (i ? 18 : -18) * Math.sin(k.v + Math.PI / 2)]), 6, T.d1); } }
+    if (!sil) drawHand(c, k.wx, k.wy, ang == null ? k.v : ang, pose); else { circ(c, k.wx, k.wy, 20); fsCur(c, sil, 0); }
+  };
+  drawArm(sL, tgtL, poseL, angL, -1);
+  // torso
+  if (A) {
+    fsPath(c, 'M-104 -286 Q0 -314 104 -286 L98 -140 Q96 -60 88 8 L-88 8 Q-96 -60 -98 -140Z', F(T.d2), 6);
+    if (!sil) {
+      fsPath(c, 'M44 -280 Q76 -150 70 8 L88 8 Q96 -60 98 -140 L104 -286Z', 'rgba(13,13,13,0.45)', 0);
+      fsPath(c, 'M-74 -110 L74 -110 L82 -10 L-82 -10Z', T.d2, 4); line(c, [[-50, -110], [-62, -14]], 3, T.m1); line(c, [[50, -110], [62, -14]], 3, T.m1);
+      line(c, [[0, -290], [0, 6]], 5, T.m1); line(c, [[0, -290], [0, 6]], 2, T.ink); rrect(c, 6, -240, 10, 26, 3); fsCur(c, T.l1, 3);
+      // hood roll + drawstrings
+      fsPath(c, 'M-96 -290 Q-60 -340 0 -332 Q60 -340 96 -290 Q60 -306 0 -296 Q-60 -306 -96 -290Z', T.d1, 6);
+      line(c, [[-22, -296], [-26, -200]], 4, T.l1); line(c, [[22, -296], [26, -206]], 4, T.l1); circ(c, -26, -196, 5); fsCur(c, T.l2, 3); circ(c, 26, -202, 5); fsCur(c, T.l2, 3);
+      fsPath(c, 'M-34 -300 L0 -262 L34 -300Z', T.d1, 4);
+      line(c, [[-90, -10], [90, -10]], 9, T.d1);
+    }
+  } else {
+    fsPath(c, 'M-88 -292 Q0 -312 88 -292 L80 -150 Q78 -60 74 10 L-74 10 Q-78 -60 -80 -150Z', F(T.d1), 6);
+    if (!sil) {
+      fsPath(c, 'M-26 -296 L26 -296 L18 10 L-18 10Z', T.d2, 4);
+      fsPath(c, 'M-30 -298 L-4 -170 L-50 -230 L-62 -270Z', T.d2, 5); fsPath(c, 'M30 -298 L4 -170 L50 -230 L62 -270Z', T.d2, 5);
+      for (let i = 0; i < 2; i++) { circ(c, 22, -130 + i * 70, 7); fsCur(c, T.m3, 3); }
+      line(c, [[-60, -120], [-24, -116]], 4, T.d2); line(c, [[40, -40], [70, -10]], 3, T.m1);
+      c.save(); for (let i = 0; i <= 9; i++) { const q = i / 9; const px = lerp(-22, 22, q), py = -286 + Math.sin(q * Math.PI) * 50; ell(c, px, py, 4.5, 3, q); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); } c.restore();
+      line(c, [[-74, -6], [74, -6]], 7, T.ink);
+    }
+  }
+  if (pockets > 0 && !sil) { // trouser pockets pulled inside out
+    [[-1], [1]].forEach(([sd]) => { c.save(); c.translate(sd * (hipW + 30), 30); c.scale(sd, 1); const pk = pockets;
+      fsPath(c, `M0 0 Q${36 * pk} ${20 * pk} ${40 * pk} ${70 * pk} Q${20 * pk} ${90 * pk} ${4 * pk} ${70 * pk} Q-6 30 0 0Z`, T.h1, 4); line(c, [[6 * pk, 20 * pk], [24 * pk, 62 * pk]], 2.5, T.l1); c.restore(); });
+  }
+  c.save(); c.translate(0, -300); c.rotate(headRot); c.translate(0, -110);
+  if (A) headRapper(c, { ...o, sil }, t); else headSinger(c, { ...o, sil }, t); c.restore();
+  drawArm(sR, tgtR, poseR, angR, o.bendR == null ? -1 : o.bendR);
+  c.restore();
+}
+const drawRapper = (c, o) => drawPerson(c, { ...o, kind: 'A' });
+const drawSinger = (c, o) => drawPerson(c, { ...o, kind: 'B' });
+// simple background passer-by
+function passerby(c, x, y, s, t, o = {}) {
+  const { col = T.m1, hat = 0, phone = 1, nod = 1, flip = 1, seed = 0, glowA = 1, clip = 0 } = o;
+  c.save(); c.translate(x, y); c.scale(s * flip, s); const n = nod * beatPulse(t + seed * 0.1) * 6;
+  seg(c, -18, -10, -22, 190, 34, T.d2); seg(c, 18, -10, 24, 190, 34, T.d2);
+  fsPath(c, 'M-62 -250 Q0 -270 62 -250 L70 0 L-70 0Z', col, 5);
+  c.save(); c.translate(0, -300 + n); circ(c, 0, 0, 52); fsCur(c, T.l1, 5);
+  if (hat === 1) { fsPath(c, 'M-56 -10 Q-56 -64 0 -64 Q56 -64 56 -10Z', T.d1, 5); line(c, [[-60, -10], [84, -10]], 8); }
+  else if (hat === 2) { fsPath(c, 'M-54 -6 Q-60 -72 0 -66 Q60 -62 54 -6 Q44 -40 0 -40 Q-44 -40 -54 -6Z', T.d1, 5); fsPath(c, 'M-40 -60 L-30 -80 L30 -80 L40 -60Z', T.d1, 4); }
+  else fsPath(c, 'M-54 -6 Q-64 -70 0 -62 Q58 -58 54 -14 Q30 -40 -10 -36 Q-40 -30 -54 -6Z', T.d1, 5);
+  line(c, [[24, 4], [36, 6]], 4); line(c, [[18, 26], [34, 26]], 4); c.restore();
+  if (phone || clip) { const hx = 54, hy = -200 + n; seg(c, 40, -240, 60, -150, 30, col); seg(c, 60, -150, hx, hy + 20, 26, col);
+    if (clip) { rrect(c, hx - 20, hy - 60, 70, 90, 6); fsCur(c, T.l2, 4); line(c, [[hx - 6, hy - 40], [hx + 36, hy - 40]], 3); line(c, [[hx - 6, hy - 22], [hx + 30, hy - 22]], 3); label(c, 'REK', hx + 15, hy + 4, 18, T.ink); line(c, [[hx + 26, hy + 10], [hx + 34, hy + 18], [hx + 48, hy - 2]], 4); }
+    else { glow(c, hx + 10, hy - 20, 90, 0.5 * glowA); rrect(c, hx - 8, hy - 50, 36, 60, 6); fsCur(c, T.h1, 4); label(c, 'REK', hx + 10, hy - 20, 12, T.ink); }
+    circ(c, hx, hy + 10, 14); fsCur(c, T.l1, 4); }
+  c.restore();
+}
+function crowd(c, t, baseY, n, seed, scale = 1, phones = 1) {
+  for (let i = 0; i < n; i++) { const x = (i + hrand(seed + i) * 0.6) * (1180 / n) - 60, s = scale * (0.8 + hrand(seed + i * 3) * 0.4); const b = beatPulse(t + hrand(i) * 0.05) * 14 * s;
+    c.save(); c.translate(x, baseY - b); c.scale(s, s); c.fillStyle = T.ink;
+    if (hrand(seed + i * 5) > 0.45) { const side = hrand(i * 9) > 0.5 ? 1 : -1; const wave = Math.sin(t * 5 + i) * 0.15; c.save(); c.translate(side * 50, -120); c.rotate(side * 0.3 + wave); seg(c, 0, 0, 0, -170, 34, T.ink); circ(c, 0, -190, 22); fsCur(c, T.ink, 0);
+      if (phones && hrand(i * 13) > 0.5) { glow(c, 0, -230, 70, 0.5); rrect(c, -14, -250, 28, 44, 5); c.fillStyle = T.l2; c.fill(); } c.restore(); }
+    poly(c, [[-90, 40], [-80, -110], [-40, -140], [40, -140], [80, -110], [90, 40]]); c.fill(); circ(c, 0, -190, 56); c.fill(); c.restore(); }
+}
+function bigMic(c, x, y, s, t) { // classic studio condenser on a stand
+  c.save(); c.translate(x, y); c.scale(s, s);
+  line(c, [[0, 140], [0, 600]], 26); line(c, [[0, 140], [0, 600]], 14, T.m1);
+  c.beginPath(); c.arc(0, 60, 110, 0.2, Math.PI - 0.2); outline(c, 14); c.stroke(); c.strokeStyle = T.m2; c.lineWidth = 6; c.stroke();
+  rrect(c, -70, -150, 140, 250, 70); fsCur(c, T.m2, 7);
+  c.save(); rrect(c, -70, -150, 140, 250, 70); c.clip(); for (let i = -160; i < 160; i += 14) { line(c, [[-80, -150 + i], [80, -150 + i + 120]], 3, T.d2); line(c, [[80, -150 + i], [-80, -150 + i + 120]], 3, T.d2); }
+  c.fillStyle = 'rgba(250,250,250,0.25)'; c.fillRect(-50, -150, 22, 250); c.restore();
+  rrect(c, -76, -10, 152, 30, 10); fsCur(c, T.l1, 5); c.restore();
+}
+
+/* =====================================================================
+   SCENES — draw(c, t, lt, p): global time, local time, local progress 0..1
+   ===================================================================== */
+const SCENES = [
+/* 1 — Konsertda bugun hamma gapda */
+{ start: 0.0, end: 1.8, name: 'Konsert', lyric: 'Konsertda bugun hamma gapda', draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.0, 1.1, easeInOutCubic(p)), 540, lerp(960, 1000, p));
+  c.fillStyle = vgrad(c, 0, 1920, [[0, '#090909'], [0.6, T.d1], [1, T.d2]]); c.fillRect(-200, -200, 1480, 2400);
+  // truss + lamps
+  c.fillStyle = T.d2; c.fillRect(-100, 20, 1280, 40); for (let i = 0; i < 26; i++) line(c, [[-100 + i * 50, 20], [-75 + i * 50, 60]], 3, T.m1);
+  [140, 380, 700, 940].forEach((lx, i) => { const a = Math.sin(t * 2.2 + i * 1.7) * 0.45 + (i < 2 ? -0.25 : 0.25); coneBeam(c, lx, 70, a, 1900, 0.22, 0.17); rrect(c, lx - 24, 60, 48, 40, 8); fsCur(c, T.d1, 4); glow(c, lx, 96, 60, 0.8); });
+  // backdrop screen with KONSERT
+  rrect(c, 90, 140, 900, 300, 20); fsCur(c, T.d1, 7);
+  c.save(); rrect(c, 90, 140, 900, 300, 20); c.clip(); for (let i = 0; i < 30; i++) { circ(c, 110 + (i % 10) * 90, 170 + Math.floor(i / 10) * 100, 6); c.fillStyle = (beatIdx(t) + i) % 4 === 0 ? T.l2 : T.m1; c.fill(); } c.restore();
+  label(c, 'KONSERT', 540, 296, 150, T.h1, 'center', 0.6 + 0.4 * beatPulse(t), 10);
+  // stage floor
+  c.fillStyle = T.d2; poly(c, [[-100, 1300], [1180, 1300], [1180, 1500], [-100, 1500]]); c.fill(); line(c, [[-100, 1300], [1180, 1300]], 7); ell(c, 540, 1310, 520, 50); c.fillStyle = 'rgba(250,250,250,0.08)'; c.fill();
+  // buzz waves
+  for (let k = 0; k < 4; k++) { const r = ((lt * 500 + k * 220) % 900); c.save(); c.globalAlpha = 0.35 * (1 - r / 900); c.beginPath(); c.arc(700, 860, 120 + r, Math.PI * 0.9, Math.PI * 2.1); c.strokeStyle = T.h1; c.lineWidth = 4; c.stroke(); c.restore(); }
+  const b = beatPulse(t);
+  drawSinger(c, { x: 330, y: 1300 - 392, s: 0.95, t, bob: b * 10, headRot: Math.sin(t * Math.PI * 2 / (BEAT * 2)) * 0.06 + 0.05, look: [0.9, 0.1], mouth: 0.1 * b, brow: 0.2,
+    hR: [150 + b * 10, -330 - b * 40], poseR: 'open', angR: -1.6, hL: [-60, -40], blink: blinkAt(t, 1) });
+  drawRapper(c, { x: 720, y: 1300 - 392, s: 0.98, flip: -1, t, bob: b * 14, headRot: 0.04 - b * 0.06, look: [0.6, 0], mouth: lip(t), smirk: 0.5,
+    hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [150, -260 - b * 60], poseL: 'point', angL: -0.6 - b * 0.3, blink: blinkAt(t, 2) });
+  crowd(c, t, 1880, 9, 11, 1.25);
+  c.restore(); drawLightBeam(c, 760, 260, 0.06); dustMotes(c, t, 30, 1);
+}},
+/* 2 — Avtomatik aytaman gapni */
+{ start: 1.8, end: 3.5, name: 'Avtomatik flow', lyric: 'Avtomatik aytaman gapni', draw(c, t, lt, p) {
+  const shake = kickPulse(t) * 10;
+  c.save(); c.translate(Math.sin(t * 70) * shake, Math.cos(t * 60) * shake);
+  c.fillStyle = vgrad(c, 0, 1920, [[0, T.d1], [1, '#0b0b0b']]); c.fillRect(-40, -40, 1160, 2000);
+  for (let i = 0; i < 14; i++) { const r = 200 + i * 90; c.save(); c.globalAlpha = 0.18; c.beginPath(); c.arc(300, 780, r, -0.6, 0.6); c.strokeStyle = T.m2; c.lineWidth = 3; c.stroke(); c.restore(); }
+  // rapid-fire dot/dash flow streaks
+  for (let i = 0; i < 26; i++) { const row = i % 13, yy = 420 + row * 66 + Math.sin(row) * 20, speed = 1400 + hrand(i) * 900; const x0 = ((hrand(i * 3) * 1600 + lt * speed) % 1600) - 200;
+    c.save(); c.globalAlpha = 0.85; for (let k = 0; k < 6; k++) { const xx = x0 - k * 46; if (k % 2) { circ(c, xx, yy, 7); fsCur(c, T.h1, 3); } else { rrect(c, xx - 22, yy - 6, 44, 12, 6); fsCur(c, T.l2, 3); } } c.restore(); }
+  // sound bars
+  for (let i = 0; i < 18; i++) { const hgt = 40 + Math.abs(Math.sin(t * 13 + i * 0.9)) * 220 * (0.5 + beatPulse(t) * 0.5); rrect(c, 520 + i * 32, 1240 - hgt / 2, 18, hgt, 9); fsCur(c, i % 3 ? T.m3 : T.h1, 3); }
+  // impact puffs on beats
+  for (let k = 0; k < 3; k++) { const q = beatPh(t + k * 0.13); const px = 700 + k * 120, py = 560 + k * 220; c.save(); c.translate(px, py); c.scale(0.6 + q * 0.8, 0.6 + q * 0.8); c.globalAlpha = 1 - q; c.rotate(k);
+    c.beginPath(); for (let j = 0; j < 20; j++) { const a = j * TAU / 20, r = j % 2 ? 50 : 90; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); fsCur(c, T.h1, 6); c.restore(); }
+  // profile close-up of the rapper
+  c.save(); c.translate(260, 860); c.scale(3.6, 3.6); headRapper(c, { look: [1, 0], mouth: lip(t * 1.4), smirk: 0.6, brow: -0.6, blink: 0 }, t); c.restore();
+  c.save(); c.translate(270, 1500); c.scale(3.2, 3.2); fsPath(c, 'M-104 -40 Q0 -70 104 -40 L120 200 L-120 200Z', T.d2, 6); fsPath(c, 'M-96 -44 Q-60 -94 0 -86 Q60 -94 96 -44 Q60 -60 0 -50 Q-60 -60 -96 -44Z', T.d1, 6); line(c, [[0, -50], [0, 200]], 4, T.m1); c.restore();
+  bigMic(c, 780, 820, 1.05, t);
+  vuMeter(c, 600, 1500, 420, 260, 0.35 + 0.55 * Math.abs(Math.sin(t * 14)) * (0.6 + beatPulse(t) * 0.4));
+  c.restore(); drawLightBeam(c, 900, 220, 0.07); dustMotes(c, t, 20, 2);
+}},
+/* 3 — Yana rekda yurimizmi endi hafta */
+{ start: 3.5, end: 5.3, name: 'REK — CRT monitor', lyric: 'Yana rekda yurimizmi endi hafta', draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.0, 1.12, easeInOutCubic(p)), 540, 900);
+  brickWall(c, -200, -200, 1480, 2400); drawLightBeam(c, 820, 340, 0.1);
+  // desk
+  woodTexture(c, -200, 1420, 1480, 700, 220, T.m1); line(c, [[-200, 1420], [1280, 1420]], 8);
+  rrect(c, 230, 1480, 620, 110, 14); fsCur(c, T.l1, 6); for (let r = 0; r < 3; r++) for (let k = 0; k < 12; k++) { rrect(c, 252 + k * 49, 1496 + r * 30, 40, 24, 4); fsCur(c, (beatIdx(t) * 3 + k + r) % 9 === 0 ? T.h2 : T.l2, 2.5); }
+  fsPath(c, 'M430 1420 L410 1340 L670 1340 L650 1420Z', T.l1, 6);
+  drawCRTFrame(c, 170, 460, 740, 800, t, (cc, w, h) => {
+    cc.fillStyle = T.d2; cc.fillRect(0, 0, w, h); for (let i = 0; i < 10; i++) { cc.fillStyle = 'rgba(255,255,255,0.03)'; cc.fillRect(0, i * 80, w, 40); }
+    const pop = easeOutBack(prog(lt, 0.05, 0.35)); cc.save(); cc.translate(w / 2, h / 2 - 20); cc.scale(pop, pop); cc.translate(-w / 2, -h / 2 + 20);
+    rrect(cc, 40, 50, w - 80, h - 140, 10); fsCur(cc, T.l2, 5); cc.fillStyle = T.m1; cc.fillRect(42, 52, w - 84, 56); line(cc, [[40, 108], [w - 40, 108]], 5);
+    label(cc, 'REK', 110, 82, 40, T.h1, 'center'); [0, 1, 2].forEach((i) => { rrect(cc, w - 160 + i * 36, 66, 26, 26, 4); fsCur(cc, T.l1, 3); }); line(cc, [[w - 80, 70], [w - 64, 88]], 3); line(cc, [[w - 64, 70], [w - 80, 88]], 3);
+    // mini loop of the two performers
+    rrect(cc, 70, 130, w - 140, 300, 6); fsCur(cc, T.d1, 4); cc.save(); rrect(cc, 70, 130, w - 140, 300, 6); cc.clip(); coneBeam(cc, 200, 130, -0.3, 400, 0.3, 0.25); coneBeam(cc, 470, 130, 0.3, 400, 0.3, 0.25);
+    const bb = beatPulse(t) * 8; drawSinger(cc, { x: 240, y: 330 - bb, s: 0.33, t, sil: T.ink, hR: [130, -330], poseR: 'open' }); drawRapper(cc, { x: 400, y: 330 - bb, s: 0.34, t, sil: T.ink, flip: -1, hR: [96, -250], hL: [140, -300] }); cc.restore();
+    // view counter
+    const views = lt < 0.6 ? '10K' : lt < 1.1 ? '100K' : '578K'; const vk = easeOutBack(prog((lt < 0.6 ? lt : lt < 1.1 ? lt - 0.6 : lt - 1.1), 0, 0.2));
+    label(cc, '👁', 120, 480, 44, T.ink); cc.save(); cc.translate(300, 480); cc.scale(vk, vk); label(cc, views, 0, 0, 72, T.ink, 'center'); cc.restore(); label(cc, "KO'RISH", 540, 482, 30, T.m1);
+    // week strip lighting up
+    const days = ['DU', 'SE', 'CH', 'PA', 'JU', 'SH', 'YA']; days.forEach((d, i) => { const on = lt > 0.2 + i * 0.18; rrect(cc, 64 + i * 88, 540, 76, 76, 8); fsCur(cc, on ? T.ink : T.l1, 4); label(cc, d, 102 + i * 88, 578, 28, on ? T.h1 : T.m1); });
+    cc.restore();
+    // rising hearts / flames
+    for (let i = 0; i < 10; i++) { const q = ((lt * 0.9 + i / 10) % 1); cc.save(); cc.globalAlpha = 1 - q; cc.translate(w - 90 - (i % 3) * 40 + Math.sin(q * 9 + i) * 20, h - 40 - q * (h - 80)); cc.scale(0.8 + (i % 2) * 0.4, 0.8 + (i % 2) * 0.4);
+      if (i % 2) fsPath(cc, 'M0 14 C-28 -6 -18 -30 0 -16 C18 -30 28 -6 0 14Z', T.h1, 3); else fsPath(cc, 'M0 18 C-18 14 -20 -4 -6 -14 C-6 -4 0 -2 2 -6 C2 -18 10 -24 12 -30 C22 -14 22 12 0 18Z', T.l2, 3); cc.restore(); }
+  });
+  c.restore(); dustMotes(c, t, 20, 3);
+}},
+/* 4 — Neri borsak ham hamma yer xatda */
+{ start: 5.3, end: 7.0, name: 'Hamma yer xatda', lyric: 'Neri borsak ham hamma yer xatda', draw(c, t, lt, p) {
+  const pan = easeInOutCubic(prog(lt, 0.15, 1.55)) * 2160;
+  c.fillStyle = T.ink; c.fillRect(0, 0, 1080, 1920);
+  c.save(); c.translate(-pan, 0);
+  const panel = (i, fn) => { c.save(); c.translate(i * 1080, 0); c.beginPath(); c.rect(24, 180, 1032, 1560); c.clip(); fn(); c.restore(); c.save(); c.translate(i * 1080, 0); outline(c, 14); c.strokeRect(24, 180, 1032, 1560); c.restore(); };
+  panel(0, () => { // bus stop
+    c.fillStyle = vgrad(c, 180, 1740, [[0, T.d1], [1, T.d2]]); c.fillRect(0, 0, 1080, 1920); brickWall(c, 0, 700, 1080, 700, T.d2, T.d1, 140, 56);
+    c.fillStyle = T.m1; c.fillRect(0, 1400, 1080, 400); line(c, [[0, 1400], [1080, 1400]], 6);
+    fsPath(c, 'M120 640 L960 640 L940 700 L140 700Z', T.m2, 6); line(c, [[160, 700], [160, 1400]], 14); line(c, [[920, 700], [920, 1400]], 14);
+    rrect(c, 180, 720, 300, 400, 6); c.fillStyle = 'rgba(214,214,214,0.15)'; c.fill(); outline(c, 4); c.stroke();
+    line(c, [[1000, 380], [1000, 1400]], 12); rrect(c, 930, 340, 140, 140, 70); fsCur(c, T.l2, 6); label(c, 'BUS', 1000, 410, 36, T.ink);
+    rrect(c, 300, 1180, 520, 40, 8); fsCur(c, T.m3, 5);
+    passerby(c, 330, 1180, 1.1, t, { col: T.m2, hat: 2, seed: 1 }); passerby(c, 640, 1200, 1.15, t, { col: T.m1, seed: 2, flip: -1 }); passerby(c, 860, 1300, 1.25, t, { col: T.d2, hat: 1, seed: 3 });
+    label(c, 'BEKAT', 540, 670, 40, T.ink);
+  });
+  panel(1, () => { // choyxona window
+    c.fillStyle = T.d2; c.fillRect(0, 0, 1080, 1920); rrect(c, 120, 420, 840, 760, 20); fsCur(c, T.m1, 10);
+    c.save(); rrect(c, 120, 420, 840, 760, 20); c.clip(); glow(c, 540, 700, 600, 0.35); c.restore();
+    label(c, 'CHOYXONA', 540, 330, 80, T.l2, 'center', 0.5, 6); line(c, [[540, 420], [540, 1180]], 10); line(c, [[120, 800], [960, 800]], 10);
+    rrect(c, 160, 1000, 760, 60, 8); fsCur(c, T.m3, 5);
+    c.save(); c.translate(430, 960); fsPath(c, 'M-60 40 Q-70 -30 0 -36 Q70 -30 60 40Z', T.l2, 5); fsPath(c, 'M60 -10 Q110 -30 100 -60', null, 8); fsPath(c, 'M-60 0 Q-100 0 -96 30 Q-90 50 -60 40', null, 6); ell(c, 0, -40, 26, 10); fsCur(c, T.l1, 4); c.restore();
+    for (let i = 0; i < 3; i++) { ell(c, 560 + i * 70, 990, 24, 10); fsCur(c, T.h1, 4); }
+    passerby(c, 270, 1180, 1.0, t, { col: T.d1, hat: 1, seed: 4 }); passerby(c, 820, 1180, 1.0, t, { col: T.m2, hat: 2, seed: 5, flip: -1 });
+    passerby(c, 560, 1650, 1.3, t, { col: T.d2, seed: 6, clip: 1, phone: 0 });
+    for (let k = 0; k < 4; k++) { const q = (lt * 0.7 + k / 4) % 1; c.save(); c.globalAlpha = 0.45 * (1 - q); c.beginPath(); c.moveTo(430 + Math.sin(q * 8 + k) * 20, 900 - q * 300); c.quadraticCurveTo(450, 860 - q * 300, 430 + Math.sin(q * 8 + k + 1) * 20, 820 - q * 300); c.strokeStyle = T.h1; c.lineWidth = 5; c.stroke(); c.restore(); }
+  });
+  panel(2, () => { // night sidewalk
+    c.fillStyle = vgrad(c, 0, 1920, [[0, '#090909'], [1, T.d2]]); c.fillRect(0, 0, 1080, 1920);
+    for (let i = 0; i < 5; i++) { rrect(c, i * 230 - 40, 500 - (i % 2) * 140, 200, 900, 4); fsCur(c, T.d1, 5); for (let w = 0; w < 10; w++) if (hrand(i * 20 + w) > 0.5) { c.fillStyle = T.m2; c.fillRect(i * 230 - 10 + (w % 3) * 55, 560 - (i % 2) * 140 + Math.floor(w / 3) * 120, 30, 50); } }
+    c.fillStyle = T.m1; c.fillRect(0, 1400, 1080, 500); for (let i = 0; i < 8; i++) line(c, [[i * 160, 1400], [i * 160 - 120, 1920]], 4, T.d2);
+    line(c, [[860, 520], [860, 1400]], 14); fsPath(c, 'M800 520 L920 520 L900 480 L820 480Z', T.m2, 5); glow(c, 860, 540, 300, 0.6); coneBeam(c, 860, 530, 0, 900, 0.32, 0.18);
+    passerby(c, 300, 1360, 1.2, t, { col: T.m1, hat: 1, seed: 7 }); passerby(c, 620, 1420, 1.3, t, { col: T.d2, seed: 8, flip: -1 }); passerby(c, 900, 1500, 1.35, t, { col: T.m2, hat: 2, seed: 9 });
+  });
+  c.restore();
+  // speed lines during the whip
+  const sp = Math.sin(prog(lt, 0.15, 1.55) * Math.PI); if (sp > 0.05) { c.save(); c.globalAlpha = sp * 0.5; for (let i = 0; i < 26; i++) line(c, [[hrand(i) * 1080, 200 + i * 60], [hrand(i) * 1080 + 260, 200 + i * 60]], 3, T.h1); c.restore(); }
+}},
+/* 5 — Sal ovozni qaytar, eshitay qayta */
+{ start: 7.0, end: 8.5, name: 'Mikser +dB', lyric: 'Sal ovozni qaytar, eshitay qayta', draw(c, t, lt, p) {
+  const push = easeOutBack(prog(lt, 0.45, 0.75)); const after = prog(lt, 0.6, 1.5);
+  c.fillStyle = T.d1; c.fillRect(0, 0, 1080, 1920); woodTexture(c, 0, 0, 1080, 1920, 270, T.d2);
+  glow(c, 540, 900, 900, 0.25);
+  // speakers top
+  speaker(c, 230, 330, 130, t, after > 0 ? (0.5 + 0.5 * Math.sin(t * 40)) * (1 - after * 0.4) : 0.1);
+  speaker(c, 850, 330, 130, t, after > 0 ? (0.5 + 0.5 * Math.cos(t * 40)) * (1 - after * 0.4) : 0.1);
+  if (lt > 0.6) for (let k = 0; k < 5; k++) { const r = ((lt - 0.6) * 700 + k * 140) % 760; [230, 850].forEach((sx) => { c.save(); c.globalAlpha = 0.7 * (1 - r / 760); circ(c, sx, 400, 130 + r); c.strokeStyle = T.h1; c.lineWidth = 6; c.stroke(); c.restore(); }); }
+  // mixer board
+  c.save(); c.translate(540, 1220); c.rotate(-0.04);
+  rrect(c, -480, -460, 960, 920, 30); fsCur(c, T.m1, 8); rrect(c, -450, -430, 900, 860, 20); fsCur(c, T.m2, 4);
+  for (let ch = 0; ch < 8; ch++) { const x = -390 + ch * 110; for (let k = 0; k < 3; k++) { const kn = -360 + k * 90; circ(c, x, kn, 26); fsCur(c, T.d2, 4); const a = hrand(ch * 3 + k) * 4 - 2 + (ch === 4 ? push * 0.8 : 0); line(c, [[x, kn], [x + Math.sin(a) * 20, kn - Math.cos(a) * 20]], 4, T.l2); }
+    rrect(c, x - 8, -60, 16, 420, 8); fsCur(c, T.ink, 3); for (let m = 0; m < 9; m++) line(c, [[x - 30, -50 + m * 48], [x - 18, -50 + m * 48]], 2, T.d2);
+    const lvl = ch === 4 ? lerp(280, -20, push) : 150 + hrand(ch) * 140; rrect(c, x - 34, lvl - 22, 68, 44, 8); fsCur(c, ch === 4 ? T.h1 : T.l1, 5); line(c, [[x - 26, lvl], [x + 26, lvl]], 4);
+    for (let m = 0; m < 6; m++) { const on = m < (ch === 4 ? 6 * (0.3 + push * 0.7) : 2 + Math.abs(Math.sin(t * 9 + ch)) * 3); rrect(c, x + 22, -40 + (5 - m) * 26 - 220, 18, 18, 3); fsCur(c, on ? T.h2 : T.d2, 2); } }
+  const fx = -390 + 4 * 110, fy = lerp(280, -20, push);
+  if (push > 0.3) label(c, '+dB', fx + 120, fy - 40, 64, T.h2, 'center', 0.8, 8);
+  // articulated hand (from the bottom) pushes fader
+  const hy = fy + 30 + (1 - prog(lt, 0, 0.35)) * 600;
+  seg(c, fx + 20, hy + 700, fx + 6, hy + 220, 120, T.d2); seg(c, fx + 6, hy + 220, fx, hy + 60, 104, T.skin);
+  drawHand(c, fx, hy + 60, -Math.PI / 2, 'point', T.skin, 2.0);
+  c.restore();
+}},
+/* 6 — Uramiz naqd o'sib tili jaydar ovoz */
+{ start: 8.5, end: 10.3, name: 'JAYDARI', lyric: "Uramiz naqad o'sib tili jaydar ovoz", draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.1, 1.0, easeOutCubic(p)), 540, 960, -0.04);
+  foamWall(c, -200, -200, 1480, 2400);
+  [[160, 560], [920, 560]].forEach(([px, py], i) => { rrect(c, px - 100, py - 120, 200, 240, 6); fsCur(c, T.l1, 7); rrect(c, px - 80, py - 100, 160, 160, 4); fsCur(c, T.d2, 4); circ(c, px, py - 20, 64); fsCur(c, i ? T.l2 : T.h1, 4); circ(c, px, py - 20, 14); fsCur(c, T.d2, 3); for (let k = 1; k < 4; k++) { circ(c, px, py - 20, 18 + k * 12); c.strokeStyle = T.m3; c.lineWidth = 2; c.stroke(); } rrect(c, px - 60, py + 76, 120, 16, 4); fsCur(c, T.m2, 3); });
+  rrect(c, 300, 180, 480, 140, 14); fsCur(c, T.d1, 8); label(c, 'JAYDARI', 540, 252, 86, T.h1, 'center', 0.5 + 0.5 * beatPulse(t), 8); line(c, [[380, 180], [360, 60]], 5); line(c, [[700, 180], [720, 60]], 5);
+  wallClock(c, 540, 470, 90, t, 1);
+  drawLightBeam(c, 640, 260, 0.1); coneBeam(c, 540, 0, 0, 1800, 0.4, 0.14);
+  // jagged sound waves climbing upward
+  for (let k = 0; k < 5; k++) { const q = ((lt * 0.9 + k / 5) % 1); const y0 = 1100 - q * 900; c.save(); c.globalAlpha = 0.8 * (1 - q); c.beginPath(); for (let i = 0; i <= 18; i++) { const xx = 260 + i * 32, yy = y0 + (i % 2 ? -1 : 1) * (20 + beatPulse(t) * 40) * (1 - Math.abs(i - 9) / 10); i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } outline(c, 12); c.stroke(); c.strokeStyle = T.h1; c.lineWidth = 6; c.stroke(); c.restore(); }
+  const b = beatPulse(t);
+  drawSinger(c, { x: 380, y: 1430 - b * 8, s: 1.2, t, headRot: -0.12, look: [0.4, -0.6], mouth: lip(t + 0.2, 0.7), brow: 0.5, hR: [70, -240], poseR: 'mic', angR: -2.05, bendR: 1, hL: [-60, -30], blink: blinkAt(t, 3) });
+  drawRapper(c, { x: 700, y: 1440 - b * 12, s: 1.22, flip: -1, t, headRot: -0.14, look: [0.4, -0.6], mouth: lip(t), smirk: 0.4, brow: -0.6, hR: [96, -250], poseR: 'mic', angR: -1.95, bendR: 1, hL: [150, -330 - b * 40], poseL: 'fist', angL: -1.3, blink: blinkAt(t, 4) });
+  c.restore(); dustMotes(c, t, 30, 6);
+}},
+/* 7 — X Factor mas atak, biza tomonmas ketamiz-ku chatoq */
+{ start: 10.3, end: 12.8, name: 'X FACTOR TV', lyric: 'X Factor mas atak, biza tomonmas ketamiz-ku chatoq', draw(c, t, lt, p) {
+  const pull = easeInOutCubic(prog(lt, 0, 1.0));
+  c.save(); cam(c, lerp(1.45, 1.0, pull), 540, lerp(820, 960, pull));
+  wallpaper(c, -300, -300, 1680, 1700); c.fillStyle = T.d2; c.fillRect(-300, 1380, 1680, 900); line(c, [[-300, 1380], [1380, 1380]], 8);
+  // wooden cabinet + rabbit-ear TV
+  rrect(c, 160, 1080, 760, 330, 10); fsCur(c, T.m1, 7); c.save(); rrect(c, 160, 1080, 760, 330, 10); c.clip(); woodTexture(c, 160, 1080, 760, 330, 190, T.m1); c.restore(); rrect(c, 160, 1080, 760, 330, 10); outline(c, 7); c.stroke();
+  line(c, [[540, 1110], [540, 1390]], 5); circ(c, 500, 1250, 10); fsCur(c, T.l1, 3); circ(c, 580, 1250, 10); fsCur(c, T.l1, 3);
+  line(c, [[520, 640], [400, 330]], 7); line(c, [[560, 640], [720, 360]], 7); circ(c, 400, 330, 12); fsCur(c, T.l1, 4); circ(c, 720, 360, 12); fsCur(c, T.l1, 4); ell(c, 540, 650, 60, 22); fsCur(c, T.d2, 5);
+  drawCRTFrame(c, 230, 720, 470, 330, t, (cc, w, h) => {
+    cc.fillStyle = T.d2; cc.fillRect(0, 0, w, h); coneBeam(cc, 80, 0, -0.3, 400, 0.3, 0.3); coneBeam(cc, w - 80, 0, 0.3, 400, 0.3, 0.3);
+    label(cc, 'X FACTOR', w / 2, 60, 56, T.h1, 'center', 0.6, 5);
+    rrect(cc, 20, 190, w - 40, 120, 6); fsCur(cc, T.l1, 4);
+    for (let j = 0; j < 3; j++) { const jx = 100 + j * 135, hit = beatIdx(t) % 3 === j; circ(cc, jx, 160, 34); fsCur(cc, T.ink, 0); fsPath(cc, `M${jx - 56} 200 Q${jx} 130 ${jx + 56} 200Z`, T.ink, 0);
+      cc.save(); cc.translate(jx, 240 + (hit ? 8 * beatPulse(t) : 0)); rrect(cc, -40, -30, 80, 60, 8); fsCur(cc, hit ? T.h2 : T.m1, 4); if (hit) glow(cc, 0, 0, 90, 0.8 * beatPulse(t)); label(cc, 'X', 0, 2, 48, hit ? T.ink : T.l2); cc.restore(); }
+  }, { tv: true, bezel: T.d2 });
+  // the duo: smirk, wave it off, walk away to the right
+  const away = easeInOutCubic(prog(lt, 1.1, 2.4));
+  const wave = Math.sin(lt * 14) * prog(lt, 0.5, 0.8) * (1 - prog(lt, 1.1, 1.3));
+  const walkPh = lt * 9;
+  const st = (k) => away > 0 ? [Math.sin(walkPh + k) * 50 * away, Math.max(0, Math.cos(walkPh + k)) * 30 * away] : [k ? 40 : -34, 0];
+  drawRapper(c, { x: 300 + away * 900, y: 1500, s: 0.95, t, headRot: lerp(-0.1, 0, away), look: lerp(-0.5, 0.8, away) > 0 ? [0.8, 0] : [-0.6, 0], mouth: lip(t, 0.8), smirk: 1, brow: -0.4,
+    hR: [lerp(170, 90, away), lerp(-330, -40, away) + wave * 30], poseR: 'flick', angR: -1.4 + wave * 0.5, hL: [-80, -20], fL: st(0), fR: st(Math.PI), blink: blinkAt(t, 5) });
+  drawSinger(c, { x: 640 + away * 760, y: 1530, s: 0.92, t, headRot: 0.05, look: [0.9, 0], mouth: 0.15, brow: -0.2, hR: [100, -30], poseR: 'pocket', hL: [-80, -20], fL: st(1.5), fR: st(1.5 + Math.PI), blink: blinkAt(t, 6) });
+  c.restore();
+  drawLightBeam(c, 860, 240, 0.08); dustMotes(c, t, 26, 7);
+}},
+/* 8 — Man bu hayot bozoriga pulsiz kirgan odamman */
+{ start: 12.8, end: 15.5, name: 'Hayot bozori', lyric: "Man bu hayot bozorina pulsiz kirgan odamman", draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.0, 1.08, p), 540, 960);
+  c.fillStyle = vgrad(c, 0, 1920, [[0, '#0a0a0a'], [1, T.d2]]); c.fillRect(-100, -100, 1280, 2120);
+  // towering arched gate
+  fsPath(c, 'M60 1500 L60 520 Q60 220 540 140 Q1020 220 1020 520 L1020 1500 L860 1500 L860 600 Q860 360 540 300 Q220 360 220 600 L220 1500Z', T.d2, 8);
+  c.save(); c.beginPath(); c.moveTo(220, 1500); c.lineTo(220, 600); c.quadraticCurveTo(220, 360, 540, 300); c.quadraticCurveTo(860, 360, 860, 600); c.lineTo(860, 1500); c.closePath(); c.clip();
+  c.fillStyle = vgrad(c, 300, 1500, [[0, T.m1], [1, T.m2]]); c.fillRect(200, 280, 680, 1240); fog(c, t, 1000, 380, 0.35, 40);
+  for (let i = 0; i < 5; i++) { const sx = 260 + i * 140; rrect(c, sx, 780 + (i % 2) * 40, 110, 420, 4); c.fillStyle = 'rgba(43,43,43,0.6)'; c.fill(); fsPath(c, `M${sx - 10} ${790 + (i % 2) * 40} L${sx + 120} ${790 + (i % 2) * 40} L${sx + 100} ${740 + (i % 2) * 40} L${sx + 10} ${740 + (i % 2) * 40}Z`, 'rgba(82,82,82,0.6)', 0); }
+  c.restore();
+  for (let i = 0; i < 18; i++) { const a = Math.PI + i * Math.PI / 17; circ(c, 540 + Math.cos(a) * 400, 560 + Math.sin(a) * 330, 10); fsCur(c, T.m1, 3); }
+  rrect(c, 300, 180, 480, 100, 10); fsCur(c, T.m1, 6); label(c, 'HAYOT BOZORI', 540, 232, 52, T.d2, 'center', 0, 0);
+  c.save(); c.globalAlpha = 0.5; label(c, 'HAYOT BOZORI', 538, 229, 52, T.l1, 'center'); c.restore();
+  for (let i = 0; i < 10; i++) { line(c, [[80, 600 + i * 90], [200, 600 + i * 90]], 3, T.m1); line(c, [[880, 600 + i * 90], [1000, 600 + i * 90]], 3, T.m1); }
+  c.fillStyle = T.m1; c.fillRect(-100, 1500, 1280, 600); line(c, [[-100, 1500], [1180, 1500]], 7); for (let i = 0; i < 9; i++) line(c, [[i * 150 - 60, 1500], [i * 150 - 260, 1920]], 3, T.d2);
+  // slanted street-lamp beam
+  line(c, [[980, 200], [980, 1500]], 14); fsPath(c, 'M940 200 L1060 200 L1040 160 L960 160Z', T.m2, 5); glow(c, 980, 220, 260, 0.6);
+  c.save(); c.globalAlpha = 0.18; c.fillStyle = T.h2; poly(c, [[960, 220], [1000, 220], [700, 1700], [300, 1700]]); c.fill(); c.restore();
+  // the singer walks in, stops, pulls pockets inside out
+  const walkIn = easeOutCubic(prog(lt, 0, 0.9)); const pk = easeOutBack(prog(lt, 1.05, 1.5));
+  const wp = lt * 8 * (1 - walkIn);
+  const hands = pk > 0 ? { hL: [-78, 60 + pk * 40], hR: [78, 60 + pk * 40], poseL: 'pocket', poseR: 'pocket', angL: Math.PI / 2 + 0.4, angR: Math.PI / 2 - 0.4 } : { hL: [-70, -10], hR: [70, -10] };
+  drawSinger(c, { x: lerp(300, 540, walkIn), y: 1520 - 392, s: 1.0, t, ...hands, pockets: pk, headRot: pk > 0 ? 0.25 : 0, look: pk > 0 ? [0.1, 1] : [0.8, 0], brow: 0.8, mouth: lip(t, 0.6), lids: 0.25,
+    fL: [Math.sin(wp) * 40 * (1 - walkIn) - 30, 0], fR: [Math.sin(wp + Math.PI) * 40 * (1 - walkIn) + 34, 0], blink: blinkAt(t, 7) });
+  if (pk > 0.5) { const q = prog(lt, 1.5, 2.7); c.save(); c.globalAlpha = 1 - q * 0.5; circ(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 5); fsCur(c, T.h2, 0); glow(c, 540 + 120 + Math.sin(q * 9) * 30, 1220 + q * 260, 26, 0.6); c.restore(); }
+  c.restore();
+  // doorway pillars slide open (continuation of the wipe)
+  const open = easeInOutCubic(prog(lt, 0, 0.55)); if (open < 1) { drawDoorWipe(c, -560 * open, 560); drawDoorWipe(c, 540 + 560 * open, 560); }
+  dustMotes(c, t, 30, 8);
+}},
+/* 9 — Topilmas bir narsaya umrim bo'yi dum zarman */
+{ start: 15.5, end: 18.4, name: 'Bozor rastalari', lyric: "Topilmas bir narsaya umrim bo'yi dum zarman", draw(c, t, lt, p) {
+  const trk = lt * 240;
+  c.fillStyle = vgrad(c, 0, 1920, [[0, '#0b0b0b'], [1, T.d2]]); c.fillRect(0, 0, 1080, 1920);
+  // far haze + spinning clock
+  fog(c, t, 600, 400, 0.2, 20); wallClock(c, 820, 360, 110, t * (1 + lt * 3), 4 + lt * 10);
+  // stalls (midground, parallax)
+  c.save(); c.translate(-(trk % 360) - 360, 0);
+  for (let i = 0; i < 6; i++) { const sx = i * 360, sd = Math.floor((trk + 360) / 360) + i;
+    fsPath(c, `M${sx} 1420 L${sx} 620 L${sx + 340} 620 L${sx + 340} 1420Z`, T.d2, 6);
+    for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? T.l1 : T.m1; poly(c, [[sx - 10 + k * 60, 560], [sx + 50 + k * 60, 560], [sx + 50 + k * 60, 640], [sx - 10 + k * 60, 620]]); c.fill(); } line(c, [[sx - 10, 560], [sx + 350, 560]], 6); line(c, [[sx - 10, 630], [sx + 350, 630]], 5);
+    for (let sh = 0; sh < 3; sh++) { const sy = 800 + sh * 200; line(c, [[sx + 10, sy], [sx + 330, sy]], 7); for (let j = 0; j < 5; j++) { const r = hrand(sd * 17 + sh * 5 + j); const jx = sx + 30 + j * 62;
+      if (r < 0.5) { rrect(c, jx, sy - 80, 44, 80, 8); fsCur(c, r < 0.25 ? T.m2 : T.l1, 4); rrect(c, jx + 6, sy - 94, 32, 16, 3); fsCur(c, T.m1, 3); line(c, [[jx + 10, sy - 60], [jx + 10, sy - 20]], 3, 'rgba(250,250,250,0.4)'); }
+      else { rrect(c, jx - 4, sy - 64, 56, 64, 2); fsCur(c, r > 0.8 ? T.m3 : T.m1, 4); line(c, [[jx - 4, sy - 32], [jx + 52, sy - 32]], 3); } } }
+    c.save(); c.globalAlpha = 0.85; passerby(c, sx + 180, 1420, 1.2, t, { col: T.ink, phone: 0, hat: i % 3, seed: i }); c.restore(); }
+  c.restore();
+  c.fillStyle = T.m1; c.fillRect(0, 1420, 1080, 500); line(c, [[0, 1420], [1080, 1420]], 6); for (let i = 0; i < 12; i++) { const xx = ((i * 140 - trk * 1.3) % 1680 + 1680) % 1680 - 300; line(c, [[xx, 1420], [xx - 200, 1920]], 4, T.d2); }
+  drawLightBeam(c, 700, 260, 0.08);
+  // the singer walks, scanning every shelf
+  const wp = lt * 7.5; const scan = Math.sin(lt * 2.2);
+  drawSinger(c, { x: 520, y: 1470 - 392 + Math.abs(Math.sin(wp)) * -8, s: 1.02, t, headRot: -0.1 + scan * 0.12, look: [scan > 0 ? 0.9 : -0.2, -0.5], brow: 1, lids: 0.45, mouth: lip(t, 0.6),
+    fL: [Math.sin(wp) * 60, Math.max(0, Math.cos(wp)) * 30], fR: [-Math.sin(wp) * 60 + 6, Math.max(0, -Math.cos(wp)) * 30], hL: [-80 - Math.sin(wp) * 30, -20], hR: [80 + Math.sin(wp) * 30, -20], poseL: 'fist', poseR: 'fist', blink: blinkAt(t, 8) });
+  // foreground stall posts (fast parallax)
+  for (let i = 0; i < 2; i++) { const xx = ((i * 1050 - trk * 2.2 + 900) % 2100 + 2100) % 2100 - 300; rrect(c, xx, -20, 60, 1960, 8); fsCur(c, T.ink, 6); }
+  dustMotes(c, t, 30, 9);
+}},
+/* 10 — Bir chimdim mehr topsam jonim berib bo'lchaqman */
+{ start: 18.4, end: 21.4, name: 'Bir chimdim mehr', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
+  const cup = easeInOutCubic(prog(lt, 1.2, 2.1));
+  c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, 1080, 1920);
+  const mx = lerp(760, 520, cup), my = lerp(980, 1500, cup); glow(c, mx, my, 700, 0.35 + 0.1 * kickPulse(t));
+  c.save(); c.translate(500, 1180); c.scale(2.6, 2.6);
+  c.save(); c.translate(0, 0); fsPath(c, 'M-88 -12 Q0 -32 88 -12 L110 300 L-110 300Z', T.d1, 6); fsPath(c, 'M-26 -16 L26 -16 L18 300 L-18 300Z', T.d2, 4); fsPath(c, 'M-30 -18 L-4 110 L-50 50 L-62 10Z', T.d2, 5); fsPath(c, 'M30 -18 L4 110 L50 50 L62 10Z', T.d2, 5); c.restore();
+  c.save(); c.translate(0, -110); headSinger(c, { look: [lerp(0.7, 0.2, cup), lerp(0.2, 0.9, cup)], brow: 1, mouth: lip(t, 0.75), glisten: 0.6, rim: 0.8, blink: blinkAt(t, 9) }, t); c.restore();
+  c.restore();
+  // hands: pinch near face -> cup & press to chest
+  const sx = 500, sy = 1180;
+  if (cup < 0.5) { const k = 1 - cup * 2; seg(c, 980, 1920, 860, 1300, 110, T.d1); drawHand(c, 860, 1300, lerp(-2.2, -2.0, k), 'pinch', T.skin, 2.4); }
+  else { [[-1], [1]].forEach(([sd]) => { seg(c, sx + sd * 330, 1920, sx + sd * 140, 1560, 110, T.d1); drawHand(c, sx + sd * 140, 1560, -Math.PI / 2 - sd * 0.9, 'cup', T.skin, 2.4); }); }
+  // the glowing pinch of warmth
+  const tr = Math.sin(t * 30) * 2; glow(c, mx + tr, my - 60, 200, 0.95); circ(c, mx + tr, my - 60, 14 + kickPulse(t) * 4); fsCur(c, T.h2, 0);
+  c.save(); c.translate(mx, my - 60); c.rotate(t); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); line(c, [[0, 22], [0, 46]], 3, T.h2); } c.restore();
+  // heartbeat rings on kicks
+  for (const k of KICKS) if (t >= k && t - k < 1.2) { const q = (t - k) / 1.2; c.save(); c.globalAlpha = 0.8 * (1 - q); circ(c, mx, my - 60, 40 + q * 600); c.strokeStyle = T.h1; c.lineWidth = 6 * (1 - q) + 1; c.stroke(); c.restore(); }
+  drawLightBeam(c, 1000, 160, 0.05); dustMotes(c, t, 26, 10, 0.4);
+}},
+/* 11 — Yo'liqishim bilmadim-ov, qo'lim cho'zib qolchaqman */
+{ start: 21.4, end: 24.8, name: 'Bo\'sh rasta', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib qolchaqman", draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.0, 1.06, p), 540, 960);
+  c.fillStyle = vgrad(c, 0, 1920, [[0, '#090909'], [1, T.d1]]); c.fillRect(-100, -100, 1280, 2120);
+  // long alley (one-point perspective)
+  const vx = 760, vy = 980;
+  [[0, 300, 1400], [1080, 300, 1400]].forEach(([ex], i) => { fsPath(c, `M${ex} -100 L${vx + (i ? 90 : -90)} ${vy - 160} L${vx + (i ? 90 : -90)} ${vy + 90} L${ex} 1500Z`, i ? T.d1 : T.d2, 6); });
+  for (let k = 0; k < 8; k++) { const q = Math.pow(k / 8, 1.6); const xl = lerp(0, vx - 90, q), xr = lerp(1080, vx + 90, q), yt = lerp(-100, vy - 160, q), yb = lerp(1500, vy + 90, q);
+    line(c, [[xl, yt], [xl, yb]], 4, T.m1); line(c, [[xr, yt], [xr, yb]], 4, T.ink);
+    if (k % 2 === 0) { c.save(); c.globalAlpha = 0.7; fsPath(c, `M${xl} ${yt + (yb - yt) * 0.3} L${lerp(xl, vx, 0.1)} ${yt + (yb - yt) * 0.33} L${lerp(xl, vx, 0.1)} ${yt + (yb - yt) * 0.6} L${xl} ${yt + (yb - yt) * 0.62}Z`, T.m1, 3); c.restore(); } }
+  // wet ground with reflections
+  c.fillStyle = T.d2; poly(c, [[0, 1500], [vx - 90, vy + 90], [vx + 90, vy + 90], [1080, 1500], [1080, 2100], [0, 2100]]); c.fill();
+  // swaying bare bulbs
+  [[260, 0, 300], [560, 300, 220], [700, 600, 140], [745, 760, 80]].forEach(([bx, by, len], i) => { const [lx, ly] = hangingBulb(c, bx, by, len, t, i); c.save(); c.globalAlpha = 0.25; ell(c, lx, 1600 - (i * 140), 30 - i * 5, 80 - i * 12); c.fillStyle = T.h1; c.fill(); c.restore(); coneBeam(c, lx, ly, 0, 900 - i * 160, 0.35, 0.08); });
+  fog(c, t, 1120, 260, 0.22, 60); fog(c, t + 3, 1300, 200, 0.18, 80);
+  // the singer at the left third, reaching into the fog
+  const reach = easeInOutCubic(prog(lt, 0.3, 2.2)); const sway = Math.sin(t * 1.6) * 6;
+  drawSinger(c, { x: 330, y: 1500 - 392, s: 1.0, t, headRot: 0.05, look: [1, -0.1], brow: 0.9, lids: 0.3, mouth: lip(t, 0.7),
+    hR: [lerp(80, 330, reach) + sway, lerp(-20, -250, reach)], poseR: 'open', angR: lerp(Math.PI / 2, -0.1, reach), bendR: 1, hL: [-70, -10], blink: blinkAt(t, 11) });
+  // reflection of the figure
+  c.save(); c.globalAlpha = 0.18; c.translate(0, 3000); c.scale(1, -1); drawSinger(c, { x: 330, y: 1500 - 392, s: 1.0, t, sil: T.l1, hR: [lerp(80, 330, reach), lerp(-20, -250, reach)] }); c.restore();
+  c.restore();
+  drawLightBeam(c, 600, 200, 0.06, 700); dustMotes(c, t, 40, 11);
+}},
+/* 12 — Manga bundan ne kiyim-bosh, ne bir shakar-bol kerak */
+{ start: 24.8, end: 27.7, name: 'Kiyim-bosh, shakar-bol', lyric: "Manga bundan ne kiyim-bosh, ne bir shakar-bol kerak", draw(c, t, lt, p) {
+  woodTexture(c, 0, 0, 1080, 1920, 270, T.m1);
+  const lamp = c.createRadialGradient(540, 800, 100, 540, 900, 1100); lamp.addColorStop(0, 'rgba(250,250,250,0.32)'); lamp.addColorStop(1, 'rgba(0,0,0,0.55)'); c.fillStyle = lamp; c.fillRect(0, 0, 1080, 1920);
+  const s1 = easeInOutCubic(prog(lt, 0.9, 1.4)), s2 = easeInOutCubic(prog(lt, 1.9, 2.4));
+  // suit on hanger (kiyim-bosh)
+  c.save(); c.translate(320 - s1 * 520, 760 + s1 * 60); c.rotate(-s1 * 0.4);
+  c.save(); c.globalAlpha = 0.35; c.fillStyle = T.ink; c.translate(24, 30); fsPath(c, 'M-180 -260 L180 -260 L220 420 L-220 420Z', T.ink, 0); c.restore();
+  fsPath(c, 'M-30 -330 Q-30 -370 0 -370 Q30 -370 30 -340 Q26 -310 0 -300', null, 7); fsPath(c, 'M-200 -230 L0 -300 L200 -230 L210 -200 L-210 -200Z', T.l1, 6);
+  fsPath(c, 'M-190 -230 Q0 -270 190 -230 L210 400 L-210 400Z', T.d2, 7); fsPath(c, 'M-50 -250 L0 -40 L50 -250Z', T.l2, 5); fsPath(c, 'M-12 -230 L12 -230 L20 -60 L0 -30 L-20 -60Z', T.ink, 3);
+  fsPath(c, 'M-60 -254 L-10 20 L-110 -120 L-120 -220Z', T.d1, 5); fsPath(c, 'M60 -254 L10 20 L110 -120 L120 -220Z', T.d1, 5);
+  for (let i = 0; i < 2; i++) { circ(c, 24, 80 + i * 90, 9); fsCur(c, T.m3, 3); } line(c, [[-150, 160], [-70, 150]], 5); line(c, [[150, 160], [70, 150]], 5); line(c, [[-140, -140], [-90, -144]], 4, T.l1);
+  c.restore();
+  // honey jar + sugar bowl (shakar-bol)
+  c.save(); c.translate(780 + s2 * 520, 1120 + s2 * 40); c.rotate(s2 * 0.3);
+  c.save(); c.globalAlpha = 0.35; ell(c, 30, 190, 210, 60); c.fillStyle = T.ink; c.fill(); c.restore();
+  fsPath(c, 'M-120 -80 Q-150 60 -110 180 Q0 220 110 180 Q150 60 120 -80Z', T.l1, 7); c.save(); c.clip(P2('M-120 -80 Q-150 60 -110 180 Q0 220 110 180 Q150 60 120 -80Z')); c.fillStyle = T.m3; c.fillRect(-160, 20, 320, 220); for (let i = 0; i < 4; i++) { const hx = -80 + i * 50; poly(c, [[hx, 60], [hx + 20, 48], [hx + 40, 60], [hx + 40, 84], [hx + 20, 96], [hx, 84]]); c.strokeStyle = T.m2; c.lineWidth = 3; c.stroke(); } c.restore();
+  rrect(c, -130, -130, 260, 60, 14); fsCur(c, T.m1, 6); line(c, [[-110, -100], [110, -100]], 3, T.d2);
+  label(c, 'BOL', 0, 40, 48, T.d2);
+  const drip = (lt * 0.8) % 1; fsPath(c, `M-130 -80 Q-140 -40 -126 -20 Q-118 ${-20 + drip * 120} -124 ${-10 + drip * 140} Q-110 ${4 + drip * 140} -110 -40Z`, T.m3, 4); circ(c, -120, 30 + drip * 140, 8 + drip * 3); fsCur(c, T.m3, 3);
+  c.save(); c.translate(-280, 120); ell(c, 0, 0, 110, 40); fsCur(c, T.h1, 6); fsPath(c, 'M-110 0 Q-100 100 0 110 Q100 100 110 0', T.l2, 6); ell(c, 0, 0, 110, 40); outline(c, 6); c.stroke();
+  for (let i = 0; i < 6; i++) { rrect(c, -60 + (i % 3) * 40 - 14, -26 + Math.floor(i / 3) * 18 - 14, 28, 24, 4); fsCur(c, T.h2, 3); } label(c, 'SHAKAR', 0, 64, 26, T.d2); c.restore();
+  c.restore();
+  // calm refusing hand slides in from below
+  const hx = s2 > 0 ? lerp(560, 1000, s2) : lerp(560, 140, s1), hy = lerp(2200, 1180, easeOutCubic(prog(lt, 0.4, 0.9))) - (s2 > 0 ? -120 : 0);
+  const hx2 = lt < 1.5 ? hx : lerp(160, 700, easeInOutCubic(prog(lt, 1.4, 1.9))) + (s2 > 0 ? s2 * 300 : 0);
+  const hy2 = lt < 1.5 ? hy : lerp(1000, 1260, prog(lt, 1.4, 1.9));
+  seg(c, hx2 + 60, 2100, hx2, hy2 + 150, 150, T.d1); drawHand(c, hx2, hy2 + 100, lt < 1.5 ? -2.4 : -0.7, 'open', T.skin, 2.6);
+  drawLightBeam(c, 900, 200, 0.06); dustMotes(c, t, 20, 12);
+}},
+/* 13 — Ne bir tilla, ne bir uy-joy, ne bir to'y-u mol kerak */
+{ start: 27.7, end: 30.9, name: 'Tilla, uy-joy, to\'y, mol', lyric: "Ne bir tilla, ne bir uy-joy, ne bir to'y-u mol kerak", draw(c, t, lt, p) {
+  woodTexture(c, 0, 0, 1080, 1920, 270, T.d2);
+  c.save(); c.translate(540, 980); c.rotate(-0.03); rrect(c, -470, -760, 940, 1500, 8); fsCur(c, T.l2, 7);
+  for (let i = 0; i < 36; i++) line(c, [[-450, -700 + i * 40], [450, -700 + i * 40]], 2, T.l1); line(c, [[-380, -760], [-380, 740]], 3, T.m3);
+  for (let g = 0; g < 5; g++) { const gx = -440 + g * 0, gy = -720 + g * 46; for (let k = 0; k < 4; k++) line(c, [[gx + 10 + k * 10, gy], [gx + 10 + k * 10, gy + 30]], 3, T.m2); line(c, [[gx + 4, gy + 26], [gx + 50, gy + 4]], 3, T.m2); }
+  c.restore();
+  // pencil
+  c.save(); c.translate(860, 260); c.rotate(0.6); rrect(c, -20, -200, 40, 340, 4); fsCur(c, T.m3, 5); fsPath(c, 'M-20 140 L0 200 L20 140Z', T.l2, 4); fsPath(c, 'M-6 182 L0 200 L6 182Z', T.ink, 0); rrect(c, -20, -230, 40, 36, 6); fsCur(c, T.m1, 5); c.restore();
+  const sweep = easeInOutCubic(prog(lt, 2.5, 3.1));
+  const slots = [[300, 620], [780, 640], [300, 1240], [780, 1260]];
+  const ICON = [
+    (c) => { for (let i = 0; i < 4; i++) { c.save(); c.rotate(-0.4 + i * 0.25); rrect(c, -150, -80, 300, 140, 8); fsCur(c, i % 2 ? T.l1 : T.m3, 5); rrect(c, -130, -60, 260, 100, 4); outline(c, 3); c.stroke(); label(c, ['1', '5', '10', '100'][i], 90, -10, 40, T.ink); circ(c, -40, -10, 30); outline(c, 3); c.stroke(); c.restore(); }
+      [[-120, 90], [-60, 110], [0, 96]].forEach(([x, y], i) => { ell(c, x, y, 44, 20); fsCur(c, T.h1, 5); ell(c, x, y - 4, 30, 12); outline(c, 3); c.stroke(); glow(c, x - 10, y - 10, 30, 0.6); }); },
+    (c) => { c.save(); c.rotate(-0.5); circ(c, 0, -120, 70); fsCur(c, T.l1, 7); circ(c, 0, -120, 26); fsCur(c, T.l2, 5); rrect(c, -16, -56, 32, 240, 6); fsCur(c, T.l1, 6); fsPath(c, 'M16 120 L60 120 L60 150 L40 150 L40 170 L16 170Z', T.l1, 5); fsPath(c, 'M16 60 L48 60 L48 90 L16 90Z', T.l1, 5); c.restore(); fsPath(c, 'M60 0 L130 -60 L200 0 L200 80 L60 80Z', T.m3, 5); rrect(c, 115, 30, 30, 50, 3); fsCur(c, T.d2, 3); },
+    (c) => { ell(c, 0, 40, 180, 70); fsCur(c, T.h1, 6); ell(c, 0, 30, 130, 46); fsCur(c, T.l1, 4); for (let i = 0; i < 7; i++) { circ(c, -80 + i * 26, 22 - (i % 2) * 12, 18); fsCur(c, i % 2 ? T.m3 : T.l2, 3); }
+      [[-60, -80], [60, -80]].forEach(([x, y], i) => { c.save(); c.translate(x, y); c.rotate(i ? 0.25 : -0.25); fsPath(c, 'M-26 -70 L26 -70 Q26 -10 4 0 L4 50 L24 60 L-24 60 L-4 50 L-4 0 Q-26 -10 -26 -70Z', T.h2, 5); c.restore(); }); glow(c, 0, -150, 60, 0.6 * beatPulse(t)); },
+    (c) => { fsPath(c, 'M-120 120 Q-150 0 -80 -60 L-60 -110 L60 -110 L80 -60 Q150 0 120 120Z', T.m3, 7); line(c, [[-70, -100], [70, -100]], 9); fsPath(c, 'M-60 -110 Q0 -150 60 -110', null, 6);
+      for (let k = 0; k < 4; k++) line(c, [[-50 + k * 22, 10], [-50 + k * 22, 70]], 5); line(c, [[-60, 60], [40, 20]], 5); label(c, 'MOL', 0, -30, 40, T.ink); }
+  ];
+  slots.forEach(([x, y], i) => { const st = 0.15 + i * 0.5; const pop = easeOutBack(prog(lt, st, st + 0.3)); if (pop <= 0) return;
+    c.save(); c.translate(x + sweep * (i % 2 ? 900 : -900), y + sweep * 200); c.scale(pop, pop); c.rotate(sweep * (i % 2 ? 0.8 : -0.8)); ICON[i](c);
+    const strike = easeOutCubic(prog(lt, st + 0.32, st + 0.5)); if (strike > 0) { line(c, [[-200, -150], [lerp(-200, 200, strike), lerp(-150, 150, strike)]], 30, T.ink); line(c, [[-196, -146], [lerp(-196, 196, strike), lerp(-146, 146, strike)]], 10, T.d2); }
+    c.restore(); });
+  // the hand brushes them aside
+  if (lt > 2.3) { const hx = lerp(-300, 1300, easeInOutCubic(prog(lt, 2.35, 3.15))); seg(c, hx - 400, 1900, hx - 60, 1150, 160, T.d1); drawHand(c, hx, 1000, -0.6, 'open', T.skin, 3); }
+  drawLightBeam(c, 900, 200, 0.05); dustMotes(c, t, 16, 13);
+}},
+/* 14 — Bir chimdim mehr topsam (climax) */
+{ start: 30.9, end: 34.2, name: 'Kulminatsiya', lyric: "Bir chimdim mehr topsam jonim berib bo'lchaqman", draw(c, t, lt, p) {
+  c.save(); cam(c, lerp(1.0, 1.1, easeInOutCubic(p)), 540, 900);
+  c.fillStyle = vgrad(c, 0, 1920, [[0, '#0e0e0e'], [1, '#060606']]); c.fillRect(-100, -100, 1280, 2120);
+  glow(c, 820, 240, 900, 0.35); coneBeam(c, 900, -60, 0.5, 2000, 0.25, 0.12);
+  // the rapper's supportive silhouette, out of focus behind
+  c.save(); c.filter = 'blur(8px)'; c.globalAlpha = 0.55; drawRapper(c, { x: 850, y: 1080, s: 1.25, flip: -1, t, sil: T.m1 }); c.restore();
+  // halo rings on kicks
+  for (const k of KICKS) if (t >= k && t - k < 1.4) { const q = (t - k) / 1.4; c.save(); c.globalAlpha = 0.6 * (1 - q); circ(c, 500, 1620, 80 + q * 1100); c.strokeStyle = T.h1; c.lineWidth = 8 * (1 - q) + 1; c.stroke(); c.restore(); }
+  c.save(); c.translate(500, 1000); c.scale(3.1, 3.1);
+  fsPath(c, 'M-88 140 Q0 120 88 140 L120 400 L-120 400Z', T.d1, 6); fsPath(c, 'M-26 136 L26 136 L18 400 L-18 400Z', T.d2, 4); fsPath(c, 'M-30 134 L-4 260 L-50 200 L-62 160Z', T.d2, 5); fsPath(c, 'M30 134 L4 260 L50 200 L62 160Z', T.d2, 5);
+  c.save(); for (let i = 0; i <= 9; i++) { const q = i / 9; ell(c, lerp(-22, 22, q), 146 + Math.sin(q * Math.PI) * 50, 4.5, 3, q); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); } c.restore();
+  headSinger(c, { look: [0.25, -0.5], brow: 1.2 + 0.3 * beatPulse(t), mouth: lip(t, 0.95), glisten: 1, rim: 1, blink: 0 }, t);
+  c.restore();
+  // cupped hands cradle a brighter trembling mote
+  [[-1], [1]].forEach(([sd]) => { seg(c, 500 + sd * 420, 2000, 500 + sd * 150, 1700, 120, T.d1); drawHand(c, 500 + sd * 150, 1700, -Math.PI / 2 - sd * 0.9, 'cup', T.skin, 2.6); });
+  const tr = Math.sin(t * 35) * 3; glow(c, 500 + tr, 1620, 320, 1); circ(c, 500 + tr, 1620, 22 + kickPulse(t) * 8); fsCur(c, T.h2, 0);
+  c.save(); c.translate(500, 1620); c.rotate(-t * 0.8); for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); line(c, [[0, 36], [0, 60 + (i % 2) * 30]], 4, T.h2); } c.restore();
+  c.restore(); dustMotes(c, t, 40, 14, 0.6);
+}},
+/* 15 — Yo'liqishim bilmadim-ov, qo'lim cho'zib... (puddle finale) */
+{ start: 34.2, end: 37.2, name: 'Final — ko\'lmak aksi', lyric: "Yo'liqishim bilmadim-ov, qo'lim cho'zib...", draw(c, t, lt, p) {
+  const slow = 1 - prog(lt, 2.0, 3.0) * 0.8;
+  const upper = (cc) => {
+    cc.fillStyle = vgrad(cc, 0, 1300, [[0, '#070707'], [1, T.d2]]); cc.fillRect(0, 0, 1080, 1300);
+    for (let i = 0; i < 60; i++) { circ(cc, hrand(i * 7) * 1080, hrand(i * 11) * 600, 1.5 + hrand(i) * 1.5); cc.fillStyle = `rgba(250,250,250,${0.3 + 0.5 * Math.abs(Math.sin(t + i))})`; cc.fill(); }
+    glow(cc, 800, 300, 420, 0.6); circ(cc, 800, 300, 110); fsCur(cc, T.h1, 5); cc.fillStyle = T.l2; [[-30, -20, 26], [30, 20, 18], [-10, 50, 14]].forEach(([a, b, r]) => { circ(cc, 800 + a, 300 + b, r); cc.fill(); });
+    for (let i = 0; i < 12; i++) { const bx = i * 96 - 20, bh = 180 + hrand(i * 5) * 340; cc.fillStyle = T.ink; cc.fillRect(bx, 1000 - bh, 90, bh); for (let w = 0; w < 12; w++) if (hrand(i * 40 + w) > 0.6) { cc.fillStyle = T.m1; cc.fillRect(bx + 12 + (w % 3) * 26, 1000 - bh + 20 + Math.floor(w / 3) * 50, 14, 22); } }
+    // power lines
+    [[150, 640], [950, 620]].forEach(([px, py]) => { line(cc, [[px, py], [px, 1000]], 10); line(cc, [[px - 60, py + 20], [px + 60, py + 20]], 8); });
+    for (let k = 0; k < 3; k++) { cc.beginPath(); cc.moveTo(-50, 650 + k * 14); cc.quadraticCurveTo(150, 700 + k * 14, 150 - 60 + k * 60, 660); cc.quadraticCurveTo(550, 760 + k * 14, 950 - 60 + k * 60, 640); cc.quadraticCurveTo(1050, 690, 1130, 660 + k * 14); outline(cc, 3); cc.stroke(); }
+    // distant train
+    const tx = ((lt * 520) % 2600) - 1400; cc.save(); cc.translate(tx, 940); for (let w = 0; w < 6; w++) { rrect(cc, w * 210, -50, 200, 50, 8); fsCur(cc, T.ink, 3); for (let k = 0; k < 5; k++) { cc.fillStyle = T.l2; cc.fillRect(w * 210 + 16 + k * 36, -38, 22, 18); } } glow(cc, 1260, -24, 120, 0.6); cc.restore();
+    // bridge railing + walkway
+    cc.fillStyle = T.d2; cc.fillRect(0, 1000, 1080, 300); line(cc, [[0, 1000], [1080, 1000]], 6); line(cc, [[0, 1100], [1080, 1100]], 10); for (let i = 0; i < 14; i++) line(cc, [[i * 80, 1000], [i * 80, 1100]], 6);
+    cc.fillStyle = T.m1; cc.fillRect(0, 1100, 1080, 200);
+    line(cc, [[980, 420], [980, 1150]], 12); fsPath(cc, 'M930 420 L1040 420 L1020 384 L950 384Z', T.m2, 5); glow(cc, 985, 440, 200, 0.5); coneBeam(cc, 985, 430, 0.15, 900, 0.3, 0.12);
+    const b = Math.sin(t * 1.4) * 4;
+    drawRapper(cc, { x: 300, y: 1260 - 392 * 0.7, s: 0.7, t, look: [0.9, 0], mouth: 0, smirk: 0.2, brow: 0.3, hL: [-70, -20], hR: [80, -20], poseR: 'fist', poseL: 'fist', blink: blinkAt(t, 12) });
+    drawSinger(cc, { x: 560, y: 1270 - 392 * 0.72, s: 0.72, t, look: [1, -0.1], brow: 0.9, lids: 0.3, mouth: lip(t, 0.7 * (1 - prog(lt, 2.2, 2.8))), hR: [330 + b, -250], poseR: 'open', angR: -0.1, bendR: 1, hL: [-70, -10], blink: blinkAt(t, 13) });
+  };
+  if (!window.__REF) { window.__REF = document.createElement('canvas'); window.__REF.width = 1080; window.__REF.height = 1300; }
+  const R = window.__REF, rc = R.getContext('2d'); rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, 1080, 1300); upper(rc);
+  c.drawImage(R, 0, 0);
+  // puddle mirror (rippling strips, flipped)
+  c.fillStyle = '#121212'; c.fillRect(0, 1300, 1080, 620);
+  for (let y = 0; y < 620; y += 6) { const off = Math.sin(y * 0.06 + t * 4 * slow) * (3 + y * 0.02); c.drawImage(R, 0, 1300 - y - 6, 1080, 6, off, 1300 + y, 1080, 6); }
+  c.fillStyle = 'rgba(10,10,10,0.45)'; c.fillRect(0, 1300, 1080, 620); line(c, [[0, 1300], [1080, 1300]], 6, T.m2);
+  for (let i = 0; i < 8; i++) { const q = ((lt * slow * 0.8 + hrand(i)) % 1); c.save(); c.globalAlpha = 0.5 * (1 - q); ell(c, hrand(i * 5) * 1080, 1400 + hrand(i * 9) * 480, 20 + q * 80, 6 + q * 20); c.strokeStyle = T.l2; c.lineWidth = 2.5; c.stroke(); c.restore(); }
+  rain(c, t * slow, 90, 0.4 * slow, 1500);
+  dustMotes(c, t, 20, 15, 0.3);
+  const fade = easeInOutCubic(prog(lt, 2.0, 3.0)); if (fade > 0) { c.save(); c.globalAlpha = fade; c.fillStyle = T.end; c.fillRect(0, 0, 1080, 1920); c.restore(); }
+}},
+];
+
+/* =====================================================================
+   RENDERER — deterministic: render(t) always draws the same frame
+   ===================================================================== */
+const XFADE = 0.15, DOOR = [12.3, 12.8];
+let showSubs = false;
+function sceneIndexAt(t) { for (let i = SCENES.length - 1; i >= 0; i--) if (t >= SCENES[i].start) return i; return 0; }
+function drawScene(i, t) { const sc = SCENES[i]; const lt = Math.max(0, t - sc.start); ctx.save(); sc.draw(ctx, sc.start + lt, lt, clamp(lt / (sc.end - sc.start))); ctx.restore(); }
+function render(t) {
+  t = clamp(t, 0, T.DURATION);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.fillStyle = T.end; ctx.fillRect(0, 0, 1080, 1920);
+  const i = sceneIndexAt(t);
+  if (t >= DOOR[0] && t < DOOR[1]) { // black doorway pillar wipes right -> left, revealing scene 8 behind it
+    const q = easeInOutCubic(prog(t, DOOR[0], DOOR[1])); const px = lerp(1080, -40, q), pw = 600;
+    drawScene(6, t);
+    ctx.save(); ctx.beginPath(); ctx.rect(px + pw, 0, 1080, 1920); ctx.clip(); drawScene(7, SCENES[7].start + 0.56); ctx.restore();
+    ctx.save(); drawDoorWipe(ctx, px, pw); ctx.restore();
+  } else {
+    drawScene(i, t);
+    const nx = SCENES[i + 1];
+    if (nx && i + 1 !== 7 && t > nx.start - XFADE) { ctx.save(); ctx.globalAlpha = (t - (nx.start - XFADE)) / XFADE; drawScene(i + 1, nx.start); ctx.restore(); }
+  }
+  ctx.save(); ctx.globalAlpha = 0.04 * beatPulse(t) * (t < 12.8 ? 1 : 0.5); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore();
+  vignette(ctx); drawGrain(ctx, t);
+  if (showSubs && SCENES[i].lyric) { ctx.save(); ctx.font = '600 34px system-ui, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(SCENES[i].lyric).width + 40;
+    ctx.fillStyle = 'rgba(13,13,13,0.65)'; ctx.fillRect(540 - w / 2, 1720, w, 56); ctx.fillStyle = T.h1; ctx.fillText(SCENES[i].lyric, 540, 1760); ctx.restore(); }
+  return i;
+}
+window.renderAt = render;
+
+/* =====================================================================
+   PLAYBACK · AUDIO SYNC · UI
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+let media = null, playing = false, clockStart = 0, clockT0 = 0, curT = 0;
+function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`; }
+function now() { if (media) return Math.min(media.currentTime, T.DURATION); return playing ? Math.min(clockT0 + (performance.now() - clockStart) / 1000, T.DURATION) : clockT0; }
+function setTime(t) { t = clamp(t, 0, T.DURATION); if (media) media.currentTime = t; clockT0 = t; clockStart = performance.now(); curT = t; }
+function play() { if (curT >= T.DURATION - 0.01) setTime(0); playing = true; if (media) media.play(); else clockStart = performance.now(); $('play').textContent = '❚❚ Pause'; }
+function pause() { clockT0 = now(); playing = false; if (media) media.pause(); $('play').textContent = '▶ Play'; }
+$('play').onclick = () => (playing ? pause() : play());
+$('restart').onclick = () => { setTime(0); if (!playing) play(); };
+$('scrub').oninput = (e) => setTime(parseFloat(e.target.value));
+$('subs').onclick = () => { showSubs = !showSubs; $('subs').textContent = 'Subtitr: ' + (showSubs ? 'ON' : 'OFF'); $('subs').classList.toggle('on', showSubs); };
+$('file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (media) { media.pause(); media.remove(); }
+  media = document.createElement(f.type.startsWith('video') || /\.(mov|mp4|m4v|webm)$/i.test(f.name) ? 'video' : 'audio');
+  media.src = URL.createObjectURL(f); media.preload = 'auto'; media.playsInline = true; media.style.display = 'none'; document.body.appendChild(media);
+  media.addEventListener('ended', pause); $('fname').textContent = f.name; setTime(0); pause(); };
+function toggleClean(on) { document.body.classList.toggle('clean', on); fit(); if (on) { $('hint').classList.add('show'); setTimeout(() => $('hint').classList.remove('show'), 2200); } }
+$('clean').onclick = () => toggleClean(true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleClean(false); if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); playing ? pause() : play(); } });
+cvs.addEventListener('dblclick', () => toggleClean(!document.body.classList.contains('clean')));
+function fit() { const wrap = $('stageWrap'); const pad = document.body.classList.contains('clean') ? 0 : 20; const k = Math.min((wrap.clientWidth - pad) / 1080, (wrap.clientHeight - pad) / 1920);
+  cvs.style.width = Math.floor(1080 * k) + 'px'; cvs.style.height = Math.floor(1920 * k) + 'px'; }
+window.addEventListener('resize', fit); fit();
+function loop() { curT = now(); if (playing && curT >= T.DURATION) { pause(); curT = T.DURATION; }
+  const i = render(curT); $('scrub').value = curT.toFixed(2); $('time').textContent = `${fmt(curT)} / ${fmt(T.DURATION)}`; $('scene').textContent = `${i + 1} · ${SCENES[i].name}`;
+  requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
